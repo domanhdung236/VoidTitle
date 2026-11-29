@@ -10,6 +10,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,6 +23,7 @@ public class TitleGuiManager {
     public static final String GUI_P4 = color("&8✦ &5Void Title &8- &5Huyen Bi Toi Thuong (4/4)");
 
     private final VoidTitlePlugin plugin;
+    private final DecimalFormat df = new DecimalFormat("0.#");
 
     public TitleGuiManager(VoidTitlePlugin plugin) {
         this.plugin = plugin;
@@ -47,14 +49,17 @@ public class TitleGuiManager {
 
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         var bm = plugin.getBuffManager();
-        String curTag = d.getActiveTitle().isEmpty() ? "&7Chua gan" : bm.getPlayerTag(p, d.getActiveTitle());
+        String activeId = getActiveTitleSafe(d);
+        String curTag = activeId.isEmpty() ? "&7Chua gan" : getDefTag(activeId);
+        double redPct = bm.getDamageReductionPercent(p);
+        double hpBonus = Math.max(0.0, (p.getMaxHealth() - 20.0));
 
         inv.setItem(4, makeItem(Material.NETHER_STAR, "&dHo so danh hieu cua ban",
                 "&8----------------------------------",
                 "&7Nguoi choi: &f" + p.getName() + " &8(&7Da mo: &a" + bm.getOwnedCount(p) + " &7title&8)",
                 "&7Danh hieu hien tai: " + curTag,
-                "&7Tong buff dang co: &c+" + (int) d.getAppliedDmg() + "% Sat thuong &8| &a+" + (int) d.getAppliedHp() + " HP",
-                "&7Mastery tich luy: &a+" + (int) bm.getMasteryHp(p) + " HP &8| &c+" + (int) bm.getMasteryDmg(p) + "% DMG",
+                "&7Phong thu dang co: &bGiam " + df.format(redPct) + "% sat thuong &8| &a+" + df.format(hpBonus) + " HP",
+                "&7Sat thuong danh hieu: &7+0% Sat thuong",
                 "&7Kill: &c" + d.getKills() + " &8| &7Block: &b" + d.getBlocks() + " &8| &7Loi: &6" + d.getMeteors() + " &8| &7Totem: &e" + d.getTotems(),
                 "&7Manh Co Ngu: &e" + d.getShards() + "&7/50 &8(&7/title craft&8)",
                 "&8----------------------------------"
@@ -62,7 +67,7 @@ public class TitleGuiManager {
 
         for (TitleDef def : plugin.getTitleRegistry().all()) {
             if (def.page() == page && def.slot() >= 0) {
-                inv.setItem(def.slot(), buildIcon(p, def));
+                inv.setItem(def.slot(), buildIcon(p, d, def));
             }
         }
 
@@ -94,15 +99,14 @@ public class TitleGuiManager {
         p.openInventory(inv);
     }
 
-    private ItemStack buildIcon(Player p, TitleDef def) {
-        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+    private ItemStack buildIcon(Player p, PlayerData d, TitleDef def) {
         var bm = plugin.getBuffManager();
-        String tag = bm.getPlayerTag(p, def.id());
-        int star = d.getStar(def.id());
-        int dmg = (int) def.dmgBonus() + (star * 3);
-        int hp = (int) def.hpBonus() + (star * 8);
+        String tag = getDefTag(def.id());
+        int star = getStarsSafe(d);
+        double hp = getHpPreview(def.id()) + (star * 2.0);
+        double red = getReductionPreview(def.id(), star);
         boolean owned = bm.hasTitle(p, def.id());
-        boolean active = def.id().equals(d.getActiveTitle());
+        boolean active = def.id().equalsIgnoreCase(getActiveTitleSafe(d));
 
         List<String> lore = new ArrayList<>();
         lore.add("&8----------------------------------");
@@ -117,7 +121,8 @@ public class TitleGuiManager {
                 lore.add("&7Set 15 (XV): " + (bm.hasSetXV(p) ? "&aDa so huu Set XV" : "&cChua co Set XV"));
             }
         }
-        lore.add("&7Buff chi so: &c+" + dmg + "% Sat thuong &8| &a+" + hp + " HP");
+        lore.add("&7Phong thu: &bGiam " + df.format(red) + "% sat thuong &8| &a+" + df.format(hp) + " HP");
+        lore.add("&7Sat thuong danh hieu: &7+0% Sat thuong");
         lore.add("&7Dac quyen: &f" + def.perkText());
         lore.add("&8----------------------------------");
         if (owned) {
@@ -126,6 +131,96 @@ public class TitleGuiManager {
             lore.add(def.page() == 1 ? "&c✖ Chua so huu (Gia: " + def.priceText() + "&c)" : "&6◈ Dang cay nhiem vu (/title)");
         }
         return makeItem(def.icon(), tag + " &8- " + def.displayName(), lore.toArray(new String[0]));
+    }
+
+    private String getDefTag(String id) {
+        TitleDef def = plugin.getTitleRegistry().get(id);
+        return def == null ? "" : def.baseTag();
+    }
+
+    private String getActiveTitleSafe(PlayerData d) {
+        if (d == null) return "";
+        try {
+            Object val = d.getClass().getMethod("getActiveTitle").invoke(d);
+            return val == null ? "" : val.toString();
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private int getStarsSafe(PlayerData d) {
+        if (d == null) return 0;
+        try {
+            Object val = d.getClass().getMethod("getStars").invoke(d);
+            if (val instanceof Number n) return n.intValue();
+        } catch (Exception ignored) {
+        }
+        return 0;
+    }
+
+    private double getHpPreview(String id) {
+        return switch (id.toLowerCase()) {
+            case "vip" -> 14.0;
+            case "mvp" -> 20.0;
+            case "legendary" -> 28.0;
+            case "god" -> 36.0;
+            case "celestial" -> 44.0;
+            case "cosmic" -> 52.0;
+            case "void" -> 64.0;
+
+            case "hunter", "digger" -> 12.0;
+            case "slayer", "excavator" -> 22.0;
+            case "executioner", "worldbreaker" -> 30.0;
+            case "starcaller" -> 38.0;
+            case "duelist" -> 40.0;
+            case "bloodlust" -> 42.0;
+
+            case "brawler" -> 24.0;
+            case "wardenbane" -> 36.0;
+            case "meteorlord" -> 46.0;
+            case "unyielding" -> 44.0;
+            case "titan" -> 56.0;
+            case "sovereign" -> 60.0;
+            case "abyssal" -> 66.0;
+
+            case "runeforged" -> 70.0;
+            case "nocturne_emperor" -> 95.0;
+            case "eclipse_monarch" -> 120.0;
+            default -> 12.0;
+        };
+    }
+
+    private double getReductionPreview(String id, int stars) {
+        double base = switch (id.toLowerCase()) {
+            case "vip" -> 40.0;
+            case "mvp" -> 45.0;
+            case "legendary" -> 50.0;
+            case "god" -> 55.0;
+            case "celestial" -> 60.0;
+            case "cosmic" -> 66.0;
+            case "void" -> 72.0;
+
+            case "hunter", "digger" -> 40.0;
+            case "slayer", "excavator" -> 46.0;
+            case "executioner", "worldbreaker" -> 52.0;
+            case "starcaller" -> 58.0;
+            case "duelist" -> 58.0;
+            case "bloodlust" -> 60.0;
+
+            case "brawler" -> 50.0;
+            case "wardenbane" -> 58.0;
+            case "meteorlord" -> 62.0;
+            case "unyielding" -> 70.0;
+            case "titan" -> 68.0;
+            case "sovereign" -> 70.0;
+            case "abyssal" -> 74.0;
+
+            case "runeforged" -> 68.0;
+            case "nocturne_emperor" -> 80.0;
+            case "eclipse_monarch" -> 85.0;
+            default -> 40.0;
+        };
+        return Math.min(88.0, base + (Math.max(0, stars) * 1.0));
     }
 
     private ItemStack makeItem(Material mat, String name, String... loreLines) {
