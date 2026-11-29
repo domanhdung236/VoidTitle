@@ -151,7 +151,7 @@ public class BuffManager {
         applyBuffs(p, id);
 
         String tag = getPlayerTag(p, id);
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " meta setsuffix 50 " " + tag + """);
+       Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " meta setsuffix 50 \"" + tag + "\"");
         p.sendMessage(PREFIX + color("&aDa gan danh hieu ") + tag + color(" &acan ten &8(&c+" + (int) data.getAppliedDmg() + "% Sat thuong &8| &a+" + (int) data.getAppliedHp() + " HP&8)"));
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.45f, 1.2f);
     }
