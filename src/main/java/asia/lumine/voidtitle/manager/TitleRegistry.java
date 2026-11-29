@@ -39,7 +39,7 @@ public class TitleRegistry {
         reg("runeforged", "&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ", "&6Rèn Cổ Ngữ", 0, -1, Material.AMETHYST_CLUSTER, 38, 140, "", "&6Bí mật", "50 Mảnh Cổ Ngữ", "", "Ghép từ Mảnh Cổ Ngữ");
 
         reg("nocturne_emperor", "&5ɴᴏᴄᴛᴜʀɴᴇ ᴇᴍᴘᴇʀᴏʀ", "&5Hoàng Đế Bóng Đêm", 4, 21, Material.DRAGON_HEAD, 25, 220, "", "&5Huyền bí", "30 Totem | 80k Block", "100 Lõi | 200 Kill", "Hút tim, Tốc độ 1 & giảm đòn");
-        reg("eclipse_monarch", "&dᴇᴄʟɪᴘꜱᴇ ᴍᴏɴᴀʀᴄʜ", "&dQuân Vương Nhật Thực", 4, 23, Material.HEAVY_CORE, 35, 53, "", "&dSiêu VIP", "60 Totem | 150k Block", "200 Lõi | 350 Kill | Set XV", "Hút tim, Hồi tim, Giảm 20% đòn, Tốc độ 1");
+        reg("eclipse_monarch", "&dᴇᴄʟɪᴘꜱᴇ ᴍᴏɴᴀʀᴄʜ", "&dQuân Vương Nhật Thực", 4, 23, Material.HEAVY_CORE, 35, 320, "", "&dSiêu VIP", "60 Totem | 150k Block", "200 Lõi | 350 Kill | Set XV", "Hút tim, Hồi tim, Giảm 20% đòn, Tốc độ 1");
     }
 
     private void reg(String id, String baseTag, String displayName, int page, int slot, Material icon,
