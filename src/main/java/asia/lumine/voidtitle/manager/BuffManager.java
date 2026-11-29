@@ -65,27 +65,27 @@ public class BuffManager {
 
     public double getMasteryHp(Player p) {
         int c = getOwnedCount(p);
-        if (c >= 20) return 40;
-        if (c >= 15) return 25;
-        if (c >= 10) return 15;
-        if (c >= 5) return 8;
+        if (c >= 20) return 24;
+        if (c >= 15) return 15;
+        if (c >= 10) return 9;
+        if (c >= 5) return 5;
         return 0;
     }
 
     public double getMasteryDmg(Player p) {
         int c = getOwnedCount(p);
-        if (c >= 20) return 8;
-        if (c >= 15) return 5;
-        if (c >= 10) return 3;
-        if (c >= 5) return 1.5;
+        if (c >= 20) return 6;
+        if (c >= 15) return 4;
+        if (c >= 10) return 2.5;
+        if (c >= 5) return 1;
         return 0;
     }
 
     private double getEndPageHpMultiplier(String id) {
-        if (END_PAGE_TOP_TITLES.contains(id)) return 0.25;
-        if (END_PAGE_HIGH_TITLES.contains(id)) return 0.35;
-        if (LATE_MID_TITLES.contains(id)) return 0.4;
-        return 0.5;
+        if (END_PAGE_TOP_TITLES.contains(id)) return 0.15;
+        if (END_PAGE_HIGH_TITLES.contains(id)) return 0.22;
+        if (LATE_MID_TITLES.contains(id)) return 0.28;
+        return 0.35;
     }
 
     public boolean hasSetXV(Player p) {
@@ -138,19 +138,19 @@ public class BuffManager {
         int star = data.getStar(id);
         double endMult = getEndPageHpMultiplier(id);
 
-        double baseHalfHp = def.hpBonus() * 0.5;
-        double starHp = star * 4.0;
+        double baseHp = def.hpBonus() * 0.35;
+        double starHp = star * 2.5;
         double masteryHp = getMasteryHp(p) * 0.5;
-        double totalHp = (baseHalfHp + starHp + masteryHp) * (endMult / 0.5);
+        double totalHp = (baseHp + starHp + masteryHp) * (endMult / 0.35);
 
-        double totalDmg = (def.dmgBonus() * 0.75) + (star * 2.0) + (getMasteryDmg(p) * 0.75);
+        double totalDmg = (def.dmgBonus() * 0.65) + (star * 1.5) + (getMasteryDmg(p) * 0.65);
 
         if (totalHp > 0) {
             AttributeInstance attr = p.getAttribute(Attribute.MAX_HEALTH);
             if (attr != null) {
                 attr.setBaseValue(attr.getBaseValue() + totalHp);
                 data.setAppliedHp(totalHp);
-                p.setHealth(Math.min(attr.getValue(), p.getHealth() + (totalHp * 0.25)));
+                p.setHealth(Math.min(attr.getValue(), p.getHealth() + (totalHp * 0.2)));
             }
         }
         data.setAppliedDmg(totalDmg);
@@ -178,7 +178,7 @@ public class BuffManager {
 
         String tag = getPlayerTag(p, id);
         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " meta setsuffix 50 \"" + tag + "\"");
-        p.sendMessage(PREFIX + color("&aDa gan danh hieu ") + tag + color(" &acan ten &8(&c+" + (int) data.getAppliedDmg() + "% Sat thuong &8| &a+" + (int) data.getAppliedHp() + " HP&8)"));
+        p.sendMessage(PREFIX + color("&aĐã gắn danh hiệu ") + tag + color(" &acạnh tên &8(&c+" + (int) data.getAppliedDmg() + "% Sát thương &8| &a+" + (int) data.getAppliedHp() + " HP&8)"));
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.45f, 1.2f);
     }
 
@@ -187,40 +187,40 @@ public class BuffManager {
         data.setActiveTitle("");
         clearBuffs(p);
         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " meta clearsuffix 50");
-        p.sendMessage(PREFIX + color("&eDa go danh hieu va buff khoi nhan vat."));
+        p.sendMessage(PREFIX + color("&eĐã gỡ danh hiệu và buff khỏi nhân vật."));
     }
 
     public void checkQuests(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         int k = d.getKills(), b = d.getBlocks(), m = d.getMeteors(), t = d.getTotems();
 
-        checkUnlock(p, "hunter", k >= 15, "&aMo khoa &8[&eʜᴜɴᴛᴇʀ&8] &7(15 Kill)");
-        checkUnlock(p, "slayer", k >= 60, "&aMo khoa &8[&cꜱʟᴀʏᴇʀ&8] &7(60 Kill)");
-        checkUnlock(p, "executioner", k >= 200, "&aMo khoa &8[&4ᴇxᴇᴄᴜᴛɪᴏɴᴇʀ&8] &7(200 Kill)");
-        checkUnlock(p, "bloodlust", k >= 500, "&cMo khoa &8[&4ʙʟᴏᴏᴅʟᴜꜱᴛ&8] &7(500 Kill)");
+        checkUnlock(p, "hunter", k >= 15, "&aMở khóa &8[&eʜᴜɴᴛᴇʀ&8] &7(15 Kill)");
+        checkUnlock(p, "slayer", k >= 60, "&aMở khóa &8[&cꜱʟᴀʏᴇʀ&8] &7(60 Kill)");
+        checkUnlock(p, "executioner", k >= 200, "&aMở khóa &8[&4ᴇxᴇᴄᴜᴛɪᴏɴᴇʀ&8] &7(200 Kill)");
+        checkUnlock(p, "bloodlust", k >= 500, "&cMở khóa &8[&4ʙʟᴏᴏᴅʟᴜꜱᴛ&8] &7(500 Kill)");
 
-        checkUnlock(p, "digger", b >= 2000, "&aMo khoa &8[&7ᴅɪɢɢᴇʀ&8] &7(2.000 Block)");
-        checkUnlock(p, "excavator", b >= 15000, "&aMo khoa &8[&3ᴇxᴄᴀᴠᴀᴛᴏʀ&8] &7(15.000 Block)");
-        checkUnlock(p, "worldbreaker", b >= 60000, "&bMo khoa &8[&bᴡᴏʀʟᴅʙʀᴇᴀᴋᴇʀ&8] &7(60.000 Block)");
-        checkUnlock(p, "starcaller", m >= 25, "&6Mo khoa &8[&6ꜱᴛᴀʀᴄᴀʟʟᴇʀ&8] &7(25 Loi Thien Thach)");
-        checkUnlock(p, "duelist", k >= 100 && m >= 10, "&dMo khoa &8[&dᴅᴜᴇʟɪꜱᴛ&8] &7(100 Kill + 10 Thien Thach)");
+        checkUnlock(p, "digger", b >= 2000, "&aMở khóa &8[&7ᴅɪɢɢᴇʀ&8] &7(2.000 Block)");
+        checkUnlock(p, "excavator", b >= 15000, "&aMở khóa &8[&3ᴇxᴄᴀᴠᴀᴛᴏʀ&8] &7(15.000 Block)");
+        checkUnlock(p, "worldbreaker", b >= 60000, "&bMở khóa &8[&bᴡᴏʀʟᴅʙʀᴇᴀᴋᴇʀ&8] &7(60.000 Block)");
+        checkUnlock(p, "starcaller", m >= 25, "&6Mở khóa &8[&6ꜱᴛᴀʀᴄᴀʟʟᴇʀ&8] &7(25 Lõi Thiên Thạch)");
+        checkUnlock(p, "duelist", k >= 100 && m >= 10, "&dMở khóa &8[&dᴅᴜᴇʟɪꜱᴛ&8] &7(100 Kill + 10 Thiên Thạch)");
 
-        checkUnlock(p, "brawler", k >= 35 && b >= 5000, "&eMo khoa &8[&eʙʀᴀᴡʟᴇʀ&8] &7(35 Kill + 5.000 Block)");
-        checkUnlock(p, "wardenbane", m >= 40, "&3Mo khoa &8[&3ᴡᴀʀᴅᴇɴʙᴀɴᴇ&8] &7(40 Loi Thien Thach)");
-        checkUnlock(p, "meteorlord", m >= 80, "&6Mo khoa &8[&6ᴍᴇᴛᴇᴏʀʟᴏʀᴅ&8] &7(80 Loi Thien Thach)");
-        checkUnlock(p, "unyielding", b >= 40000, "&aMo khoa &8[&aᴜɴʏɪᴇʟᴅɪɴɢ&8] &7(40.000 Block)");
-        checkUnlock(p, "titan", k >= 750, "&cMo khoa &8[&cᴛɪᴛᴀɴ&8] &7(750 Kill)");
-        checkUnlock(p, "sovereign", k >= 300 && m >= 35, "&9Mo khoa &8[&9ꜱᴏᴠᴇʀᴇɪɢɴ&8] &7(300 Kill + 35 Thien Thach)");
-        checkUnlock(p, "abyssal", b >= 85000 && m >= 45, "&5Mo khoa &8[&5ᴀʙʏꜱꜱᴀʟ&8] &7(85.000 Block + 45 Thien Thach)");
+        checkUnlock(p, "brawler", k >= 35 && b >= 5000, "&eMở khóa &8[&eʙʀᴀᴡʟᴇʀ&8] &7(35 Kill + 5.000 Block)");
+        checkUnlock(p, "wardenbane", m >= 40, "&3Mở khóa &8[&3ᴡᴀʀᴅᴇɴʙᴀɴᴇ&8] &7(40 Lõi Thiên Thạch)");
+        checkUnlock(p, "meteorlord", m >= 80, "&6Mở khóa &8[&6ᴍᴇᴛᴇᴏʀʟᴏʀᴅ&8] &7(80 Lõi Thiên Thạch)");
+        checkUnlock(p, "unyielding", b >= 40000, "&aMở khóa &8[&aᴜɴʏɪᴇʟᴅɪɴɢ&8] &7(40.000 Block)");
+        checkUnlock(p, "titan", k >= 750, "&cMở khóa &8[&cᴛɪᴛᴀɴ&8] &7(750 Kill)");
+        checkUnlock(p, "sovereign", k >= 300 && m >= 35, "&9Mở khóa &8[&9ꜱᴏᴠᴇʀᴇɪɢɴ&8] &7(300 Kill + 35 Thiên Thạch)");
+        checkUnlock(p, "abyssal", b >= 85000 && m >= 45, "&5Mở khóa &8[&5ᴀʙʏꜱꜱᴀʟ&8] &7(85.000 Block + 45 Thiên Thạch)");
 
         if (t >= 30 && b >= 80000 && m >= 100 && k >= 200 && !hasTitle(p, "nocturne_emperor")) {
             unlock(p, "nocturne_emperor");
-            Bukkit.broadcastMessage(QUEST_PREFIX + color("&5✦ &f" + p.getName() + " &dvuot qua thu thach huyen bi va nhan &8[&5ɴᴏᴄᴛᴜʀɴᴇ ᴇᴍᴘᴇʀᴏʀ&8]&d!"));
+            Bukkit.broadcastMessage(QUEST_PREFIX + color("&5✦ &f" + p.getName() + " &dvượt qua thử thách huyền bí và nhận &8[&5ɴᴏᴄᴛᴜʀɴᴇ ᴇᴍᴘᴇʀᴏʀ&8]&d!"));
         }
 
         if (t >= 60 && b >= 150000 && m >= 200 && k >= 350 && hasSetXV(p) && !hasTitle(p, "eclipse_monarch")) {
             unlock(p, "eclipse_monarch");
-            Bukkit.broadcastMessage(QUEST_PREFIX + color("&d✦ &f" + p.getName() + " &ddat dinh cao Toi Thuong voi Set XV va mo khoa &8[&dᴇᴄʟɪᴘꜱᴇ ᴍᴏɴᴀʀᴄʜ&8]&d!"));
+            Bukkit.broadcastMessage(QUEST_PREFIX + color("&d✦ &f" + p.getName() + " &đạt đỉnh cao Tối Thượng với Set XV và mở khóa &8[&dᴇᴄʟɪᴘꜱᴇ ᴍᴏɴᴀʀᴄʜ&8]&d!"));
         }
     }
 
@@ -235,18 +235,18 @@ public class BuffManager {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         String id = d.getActiveTitle();
         if (id.isEmpty()) {
-            p.sendMessage(PREFIX + color("&cBan can deo mot danh hieu truoc khi nang sao (&e/title&c)."));
+            p.sendMessage(PREFIX + color("&cBạn cần đeo một danh hiệu trước khi nâng sao (&e/title&c)."));
             return;
         }
         int star = d.getStar(id);
         if (star >= 3) {
-            p.sendMessage(PREFIX + color("&6Danh hieu nay da dat cap toi da &c★★★&6!"));
+            p.sendMessage(PREFIX + color("&6Danh hiệu này đã đạt cấp tối đa &c★★★&6!"));
             return;
         }
         int next = star + 1;
         int reqK = next * 50, reqB = next * 10000, reqM = next * 15;
         if (d.getKills() < reqK || d.getBlocks() < reqB || d.getMeteors() < reqM) {
-            p.sendMessage(PREFIX + color("&cCan &e" + reqK + " Kill, " + reqB + " Block, " + reqM + " Loi &cde nang len &e" + next + " Sao&c."));
+            p.sendMessage(PREFIX + color("&cCần &e" + reqK + " Kill, " + reqB + " Block, " + reqM + " Lõi &cđể nâng lên &e" + next + " Sao&c."));
             return;
         }
         d.setKills(d.getKills() - reqK);
@@ -254,24 +254,24 @@ public class BuffManager {
         d.setMeteors(d.getMeteors() - reqM);
         d.setStar(id, next);
         equip(p, id);
-        p.sendMessage(QUEST_PREFIX + color("&aNang cap thanh cong danh hieu ") + getPlayerTag(p, id) + color(" &alen cap &e" + next + " Sao &8(&a+4 HP &c+2% DMG&8)!"));
+        p.sendMessage(QUEST_PREFIX + color("&aNâng cấp thành công danh hiệu ") + getPlayerTag(p, id) + color(" &alên cấp &e" + next + " Sao &8(&a+2.5 HP &c+1.5% DMG&8)!"));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.3f);
     }
 
     public void craftSecretTitle(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (hasTitle(p, "runeforged")) {
-            p.sendMessage(PREFIX + color("&eBan da che tao danh hieu bi mat &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8] &eroi!"));
+            p.sendMessage(PREFIX + color("&eBạn đã chế tạo danh hiệu bí mật &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8] &erồi!"));
             equip(p, "runeforged");
             return;
         }
         if (d.getShards() < 50) {
-            p.sendMessage(PREFIX + color("&cCan &e50 Manh Co Ngu &cde ghep danh hieu bi mat &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8] &7(Hien co: &e" + d.getShards() + "&7)."));
+            p.sendMessage(PREFIX + color("&cCần &e50 Mảnh Cổ Ngữ &cđể ghép danh hiệu bí mật &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8] &7(Hiện có: &e" + d.getShards() + "&7)."));
             return;
         }
         d.setShards(d.getShards() - 50);
         unlock(p, "runeforged");
         equip(p, "runeforged");
-        Bukkit.broadcastMessage(QUEST_PREFIX + color("&6✦ &f" + p.getName() + " &6da dung 50 Manh Co Ngu ghep thanh cong danh hieu bi mat &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8]&6!"));
+        Bukkit.broadcastMessage(QUEST_PREFIX + color("&6✦ &f" + p.getName() + " &6đã dùng 50 Mảnh Cổ Ngữ ghép thành công danh hiệu bí mật &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8]&6!"));
     }
 }
