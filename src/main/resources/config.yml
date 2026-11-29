@@ -1,0 +1,74 @@
+# =========================================================================
+# CAU HINH CHINH THUC VOIDTITLE 1.0.0 - VOID BOXPVP (voidmc.lumine.asia)
+# =========================================================================
+prefix: "&8[&5VoidTitle&8] &r"
+quest-prefix: "&8[&dVoidQuest&8] &r"
+
+gui:
+  page-1: "&8✦ &5Void Title &8- &aRank & Gia (1/4)"
+  page-2: "&8✦ &5Void Title &8- &eQuest Cay (2/4)"
+  page-3: "&8✦ &5Void Title &8- &dDac Biet (3/4)"
+  page-4: "&8✦ &5Void Title &8- &5Huyen Bi Toi Thuong (4/4)"
+
+rank-prices:
+  vip: "20.000đ"
+  mvp: "50.000đ"
+  legendary: "100.000đ"
+  god: "200.000đ"
+  celestial: "300.000đ"
+  cosmic: "400.000đ"
+  void: "500.000đ"
+
+# Tinh nang 1: Nang sao danh hieu (★ -> ★★★)
+star-upgrade:
+  max-stars: 3
+  hp-per-star: 8.0
+  dmg-percent-per-star: 3.0
+  cost-per-star:
+    kills: 50
+    blocks: 10000
+    meteors: 15
+
+# Tinh nang 2: Bo suu tap tich luy (Title Mastery)
+mastery:
+  tier-5:
+    owned: 5
+    hp: 15.0
+    dmg-percent: 2.0
+  tier-10:
+    owned: 10
+    hp: 30.0
+    dmg-percent: 4.0
+  tier-15:
+    owned: 15
+    hp: 50.0
+    dmg-percent: 7.0
+    particles: true
+  tier-20:
+    owned: 20
+    hp: 80.0
+    dmg-percent: 10.0
+
+# Tinh nang 5: Che tao Manh Co Ngu -> [ʀᴜɴᴇꜰᴏʀɢᴇᴅ]
+crafting:
+  shards-required: 50
+  kill-drop-chance: 40
+  meteor-drop-chance: 50
+
+# Trang 4 - Danh hieu Toi Thuong
+ultimate-quests:
+  nocturne-emperor:
+    totems: 30
+    blocks: 80000
+    meteors: 100
+    kills: 200
+    hp: 220.0
+    dmg-percent: 25.0
+  eclipse-monarch:
+    totems: 60
+    blocks: 150000
+    meteors: 200
+    kills: 350
+    require-set-xv: true
+    hp: 320.0
+    dmg-percent: 35.0

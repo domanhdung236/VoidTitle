@@ -1,0 +1,23 @@
+name: VoidTitle
+version: 1.0.0
+main: asia.lumine.voidtitle.VoidTitlePlugin
+api-version: '1.21'
+softdepend: [LuckPerms]
+authors: [VoidMC]
+description: He thong Title, Quest, Nang Sao, Mastery, Crafting & Eclipse Monarch cho Void BoxPvP
+
+commands:
+  title:
+    description: Mo giao dien danh hieu va quan ly title
+    aliases: [danhhieu, titles]
+  quest:
+    description: Mo nhanh trang nhiem vu cay danh hieu
+    aliases: [nhiemvu]
+
+permissions:
+  title.admin:
+    description: Quyen cap danh hieu cho nguoi choi
+    default: op
+  void.set.xv:
+    description: Xac nhan so huu Set 15 (XV)
+    default: false
