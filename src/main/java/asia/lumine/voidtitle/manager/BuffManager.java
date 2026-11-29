@@ -3,10 +3,15 @@ package asia.lumine.voidtitle.manager;
 import asia.lumine.voidtitle.VoidTitlePlugin;
 import asia.lumine.voidtitle.model.PlayerData;
 import asia.lumine.voidtitle.model.TitleDef;
+import net.luckperms.api.LuckPerms;
+import net.luckperms.api.model.user.User;
+import net.luckperms.api.node.NodeType;
+import net.luckperms.api.node.types.SuffixNode;
 import org.bukkit.Bukkit;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -189,6 +194,7 @@ public class BuffManager {
         if (p == null) return;
         activeTitleCache.remove(p.getUniqueId());
         syncEquippedToData(p, "");
+        syncLuckPermsSuffix(p, null);
 
         AttributeInstance maxHpAttr = p.getAttribute(Attribute.MAX_HEALTH);
         if (maxHpAttr != null) {
@@ -216,6 +222,7 @@ public class BuffManager {
         syncEquippedToData(p, newId);
         applyStats(p);
         refreshVisualName(p, def);
+        syncLuckPermsSuffix(p, def);
 
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         double redPct = getDamageReductionPercent(p);
@@ -231,8 +238,42 @@ public class BuffManager {
         if (p == null) return;
         activeTitleCache.remove(p.getUniqueId());
         syncEquippedToData(p, "");
+        syncLuckPermsSuffix(p, null);
         clearBuffs(p);
         p.sendMessage(PREFIX + color("&7Đã gỡ danh hiệu và đặt lại tên & chỉ số về mặc định."));
+    }
+
+    private void syncLuckPermsSuffix(Player p, TitleDef def) {
+        if (p == null) return;
+        try {
+            RegisteredServiceProvider<LuckPerms> provider = Bukkit.getServicesManager().getRegistration(LuckPerms.class);
+            if (provider != null) {
+                LuckPerms lp = provider.getProvider();
+                User user = lp.getUserManager().getUser(p.getUniqueId());
+                if (user != null) {
+                    user.data().clear(NodeType.SUFFIX.predicate());
+                    if (def != null && def.baseTag() != null && !def.baseTag().isEmpty()) {
+                        String suffixText = "[" + def.baseTag() + "]";
+                        SuffixNode node = SuffixNode.builder(suffixText, 100).build();
+                        user.data().add(node);
+                    }
+                    lp.getUserManager().saveUser(user);
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        if (Bukkit.getPluginManager().getPlugin("LuckPerms") != null) {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " meta clearsuffixes");
+                if (def != null && def.baseTag() != null && !def.baseTag().isEmpty()) {
+                    String safeTag = def.baseTag().replace("\"", "");
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(),
+                            "lp user " + p.getName() + " meta setsuffix 100 \"[" + safeTag + "]\"");
+                }
+            });
+        }
     }
 
     public void unlock(Player p, String titleId) {
