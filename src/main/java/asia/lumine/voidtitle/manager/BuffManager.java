@@ -22,8 +22,6 @@ import static asia.lumine.voidtitle.VoidTitlePlugin.*;
 public class BuffManager {
     private final VoidTitlePlugin plugin;
     private final DecimalFormat df = new DecimalFormat("0.#");
-
-    // Lưu trực tiếp ID danh hiệu hiện hành theo UUID để tránh lệch dữ liệu khi đổi title (vd: VIP -> MVP)
     private final Map<UUID, String> activeTitleCache = new ConcurrentHashMap<>();
 
     public BuffManager(VoidTitlePlugin plugin) {
@@ -31,18 +29,12 @@ public class BuffManager {
     }
 
     public double getDamageReductionPercent(Player victim) {
-        if (victim == null) {
-            return 0.0;
-        }
+        if (victim == null) return 0.0;
         String equipped = resolveEquippedId(victim);
-        if (equipped.isEmpty()) {
-            return 0.0;
-        }
+        if (equipped.isEmpty()) return 0.0;
 
         TitleDef def = plugin.getTitleRegistry().get(equipped);
-        if (def == null) {
-            return 0.0;
-        }
+        if (def == null) return 0.0;
 
         double baseReduction = switch (equipped.toLowerCase()) {
             case "vip" -> 40.0;
@@ -80,20 +72,14 @@ public class BuffManager {
     }
 
     public double applyDamageReduction(Player victim, double incomingDamage) {
-        if (incomingDamage <= 0.0) {
-            return 0.0;
-        }
+        if (incomingDamage <= 0.0) return 0.0;
         double pct = getDamageReductionPercent(victim);
-        if (pct <= 0.0) {
-            return incomingDamage;
-        }
+        if (pct <= 0.0) return incomingDamage;
         return Math.max(0.2, incomingDamage * (1.0 - (pct / 100.0)));
     }
 
     public boolean canEquipTitle(Player p, String titleId) {
-        if (p == null || titleId == null || titleId.isEmpty()) {
-            return false;
-        }
+        if (p == null || titleId == null || titleId.isEmpty()) return false;
         if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
             return plugin.getTitleRegistry().get(titleId) != null;
         }
@@ -101,23 +87,15 @@ public class BuffManager {
     }
 
     public boolean hasUnlockedTitle(Player p, String titleId) {
-        if (p == null || titleId == null || titleId.isEmpty()) {
-            return false;
-        }
-        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
-            return true;
-        }
+        if (p == null || titleId == null || titleId.isEmpty()) return false;
+        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) return true;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (d == null) {
-            return false;
-        }
+        if (d == null) return false;
         try {
             Object col = d.getClass().getMethod("getUnlockedTitles").invoke(d);
             if (col instanceof java.util.Collection<?> c) {
                 for (Object item : c) {
-                    if (item != null && titleId.equalsIgnoreCase(item.toString())) {
-                        return true;
-                    }
+                    if (item != null && titleId.equalsIgnoreCase(item.toString())) return true;
                 }
             }
         } catch (Exception ignored) {
@@ -142,45 +120,28 @@ public class BuffManager {
     }
 
     public boolean hasTitle(Player p, String titleId) {
-        if (p == null || titleId == null) {
-            return false;
-        }
-        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
-            return true;
-        }
+        if (p == null || titleId == null) return false;
+        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) return true;
         return titleId.equalsIgnoreCase(resolveEquippedId(p)) || hasUnlockedTitle(p, titleId);
     }
 
-    /**
-     * Trả về tag của danh hiệu ĐANG ĐEO hiện tại (ưu tiên danh hiệu đang đeo của người chơi
-     * để khi chuyển từ VIP sang MVP thì tab và chat luôn nhận tag của MVP).
-     */
     public String getPlayerTag(Player p, String titleId) {
         String currentId = resolveEquippedId(p);
         String targetId = (currentId != null && !currentId.isEmpty()) ? currentId : titleId;
-        if (targetId == null || targetId.isEmpty()) {
-            return "";
-        }
+        if (targetId == null || targetId.isEmpty()) return "";
         TitleDef def = plugin.getTitleRegistry().get(targetId);
-        if (def == null) {
-            return "";
-        }
-        return def.baseTag();
+        return def == null ? "" : def.baseTag();
     }
 
     public void applyStats(Player p) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         String equipped = resolveEquippedId(p);
         AttributeInstance maxHpAttr = p.getAttribute(Attribute.MAX_HEALTH);
 
         if (equipped.isEmpty()) {
             if (maxHpAttr != null) {
                 maxHpAttr.setBaseValue(20.0);
-                if (p.getHealth() > 20.0) {
-                    p.setHealth(20.0);
-                }
+                if (p.getHealth() > 20.0) p.setHealth(20.0);
             }
             p.removePotionEffect(PotionEffectType.SPEED);
             refreshVisualName(p, null);
@@ -200,9 +161,7 @@ public class BuffManager {
 
         if (maxHpAttr != null) {
             maxHpAttr.setBaseValue(newMaxHp);
-            if (p.getHealth() > newMaxHp) {
-                p.setHealth(newMaxHp);
-            }
+            if (p.getHealth() > newMaxHp) p.setHealth(newMaxHp);
         }
 
         p.removePotionEffect(PotionEffectType.SPEED);
@@ -217,38 +176,31 @@ public class BuffManager {
     }
 
     public void applyBuffs(Player p, String titleId) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         if (titleId != null && !titleId.isEmpty()) {
-            activeTitleCache.put(p.getUniqueId(), titleId.toLowerCase());
-            syncEquippedToData(p, titleId.toLowerCase());
+            String id = titleId.toLowerCase();
+            activeTitleCache.put(p.getUniqueId(), id);
+            syncEquippedToData(p, id);
         }
         applyStats(p);
     }
 
     public void clearBuffs(Player p) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         activeTitleCache.remove(p.getUniqueId());
         syncEquippedToData(p, "");
 
         AttributeInstance maxHpAttr = p.getAttribute(Attribute.MAX_HEALTH);
         if (maxHpAttr != null) {
             maxHpAttr.setBaseValue(20.0);
-            if (p.getHealth() > 20.0) {
-                p.setHealth(20.0);
-            }
+            if (p.getHealth() > 20.0) p.setHealth(20.0);
         }
         p.removePotionEffect(PotionEffectType.SPEED);
         refreshVisualName(p, null);
     }
 
     public void equip(Player p, String titleId) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         TitleDef def = plugin.getTitleRegistry().get(titleId);
         if (def == null) {
             p.sendMessage(PREFIX + color("&cDanh hiệu không tồn tại."));
@@ -260,11 +212,8 @@ public class BuffManager {
             unlock(p, newId);
         }
 
-        // Ghi đè ngay cache và PlayerData để chuyển từ VIP -> MVP không còn giữ VIP
         activeTitleCache.put(p.getUniqueId(), newId);
         syncEquippedToData(p, newId);
-
-        // Áp dụng chỉ số máu, hiệu ứng và cập nhật lại tab + chat ngay lập tức
         applyStats(p);
         refreshVisualName(p, def);
 
@@ -279,9 +228,7 @@ public class BuffManager {
     }
 
     public void unequip(Player p) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         activeTitleCache.remove(p.getUniqueId());
         syncEquippedToData(p, "");
         clearBuffs(p);
@@ -289,17 +236,11 @@ public class BuffManager {
     }
 
     public void unlock(Player p, String titleId) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         TitleDef def = plugin.getTitleRegistry().get(titleId);
-        if (def == null) {
-            return;
-        }
+        if (def == null) return;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (d == null) {
-            return;
-        }
+        if (d == null) return;
         try {
             d.getClass().getMethod("unlockTitle", String.class).invoke(d, def.id());
         } catch (Exception ignored) {
@@ -307,9 +248,7 @@ public class BuffManager {
     }
 
     public void upgradeActiveTitle(Player p) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         String equipped = resolveEquippedId(p);
         if (equipped.isEmpty()) {
             p.sendMessage(PREFIX + color("&cBạn chưa đeo danh hiệu nào để nâng sao."));
@@ -331,17 +270,13 @@ public class BuffManager {
     }
 
     public void craftSecretTitle(Player p) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         int shards = 0;
         if (d != null) {
             try {
                 Object val = d.getClass().getMethod("getShards").invoke(d);
-                if (val instanceof Number n) {
-                    shards = n.intValue();
-                }
+                if (val instanceof Number n) shards = n.intValue();
             } catch (Exception ignored) {
             }
         }
@@ -362,43 +297,29 @@ public class BuffManager {
     }
 
     public void checkQuests(Player p) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         Bukkit.getScheduler().runTask(plugin, () -> applyStats(p));
     }
 
     public int getOwnedCount(Player p) {
-        if (p == null) {
-            return 0;
-        }
+        if (p == null) return 0;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (d == null) {
-            return 0;
-        }
+        if (d == null) return 0;
         try {
             Object col = d.getClass().getMethod("getUnlockedTitles").invoke(d);
-            if (col instanceof java.util.Collection<?> c) {
-                return c.size();
-            }
+            if (col instanceof java.util.Collection<?> c) return c.size();
         } catch (Exception ignored) {
         }
         return 0;
     }
 
     private String resolveEquippedId(Player p) {
-        if (p == null) {
-            return "";
-        }
+        if (p == null) return "";
         String cached = activeTitleCache.get(p.getUniqueId());
-        if (cached != null) {
-            return cached;
-        }
+        if (cached != null) return cached;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         String fromData = readEquippedFromData(d);
-        if (!fromData.isEmpty()) {
-            activeTitleCache.put(p.getUniqueId(), fromData.toLowerCase());
-        }
+        if (!fromData.isEmpty()) activeTitleCache.put(p.getUniqueId(), fromData.toLowerCase());
         return fromData;
     }
 
@@ -411,9 +332,7 @@ public class BuffManager {
     }
 
     private void refreshVisualName(Player p, TitleDef def) {
-        if (p == null) {
-            return;
-        }
+        if (p == null) return;
         if (def == null) {
             p.setDisplayName(p.getName());
             p.setPlayerListName(p.getName());
@@ -425,13 +344,9 @@ public class BuffManager {
     }
 
     private void savePlayerData(Player p, PlayerData d) {
-        if (p == null || d == null) {
-            return;
-        }
+        if (p == null || d == null) return;
         Object dm = plugin.getDataManager();
-        if (dm == null) {
-            return;
-        }
+        if (dm == null) return;
         for (Method m : dm.getClass().getMethods()) {
             try {
                 if (m.getName().toLowerCase().contains("save") && m.getParameterCount() == 1) {
