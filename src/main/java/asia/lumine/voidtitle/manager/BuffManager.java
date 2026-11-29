@@ -4,274 +4,216 @@ import asia.lumine.voidtitle.VoidTitlePlugin;
 import asia.lumine.voidtitle.model.PlayerData;
 import asia.lumine.voidtitle.model.TitleDef;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-import java.util.List;
-import java.util.Set;
+import java.text.DecimalFormat;
 
 import static asia.lumine.voidtitle.VoidTitlePlugin.*;
 
 public class BuffManager {
     private final VoidTitlePlugin plugin;
-
-    private static final Set<String> END_PAGE_TOP_TITLES = Set.of(
-            "nocturne_emperor", "eclipse_monarch"
-    );
-
-    private static final Set<String> END_PAGE_HIGH_TITLES = Set.of(
-            "void", "cosmic", "celestial", "runeforged", "abyssal", "sovereign"
-    );
-
-    private static final Set<String> LATE_MID_TITLES = Set.of(
-            "titan", "meteorlord", "unyielding", "worldbreaker", "wardenbane", "duelist", "starcaller"
-    );
+    private final DecimalFormat df = new DecimalFormat("0.#");
 
     public BuffManager(VoidTitlePlugin plugin) {
         this.plugin = plugin;
     }
 
-    public String getPlayerTag(Player p, String id) {
-        TitleDef def = plugin.getTitleRegistry().get(id);
-        if (def == null) return "";
-        int star = plugin.getDataManager().getData(p.getUniqueId()).getStar(id);
-        String suffix = switch (star) {
-            case 1 -> " &e★";
-            case 2 -> " &6★★";
-            case 3 -> " &c★★★";
-            default -> "";
-        };
-        return color("&8[" + def.baseTag() + suffix + "&8]");
-    }
-
-    public boolean hasTitle(Player p, String id) {
-        if (p.hasPermission("title." + id) || p.hasPermission("title.*")) return true;
-        return plugin.getDataManager().getData(p.getUniqueId()).getOwnedTitles().contains(id);
-    }
-
-    public int getOwnedCount(Player p) {
-        int count = 0;
-        for (TitleDef def : plugin.getTitleRegistry().all()) {
-            if (hasTitle(p, def.id())) count++;
+    /**
+     * Tính % giảm sát thương khi người chơi BỊ ĐÁNH (ưu tiên theo danh hiệu + cấp sao).
+     * Tăng mạnh để khi bị kiếm chém sẽ đỡ đau rõ rệt.
+     */
+    public double getDamageReductionPercent(Player victim) {
+        if (victim == null) {
+            return 0.0;
         }
-        return count;
+        PlayerData d = plugin.getDataManager().getData(victim.getUniqueId());
+        if (d == null || d.getEquippedTitle() == null || d.getEquippedTitle().isEmpty()) {
+            return 0.0;
+        }
+
+        TitleDef def = plugin.getTitleRegistry().get(d.getEquippedTitle());
+        if (def == null) {
+            return 0.0;
+        }
+
+        double baseReduction = switch (def.id().toLowerCase()) {
+            case "vip" -> 25.0;
+            case "mvp" -> 30.0;
+            case "legendary" -> 35.0;
+            case "god" -> 40.0;
+            case "celestial" -> 45.0;
+            case "cosmic" -> 50.0;
+            case "void" -> 58.0;
+
+            case "hunter", "digger" -> 25.0;
+            case "slayer", "excavator" -> 32.0;
+            case "executioner", "worldbreaker" -> 38.0;
+            case "starcaller" -> 42.0;
+            case "duelist" -> 44.0;
+            case "bloodlust" -> 48.0;
+
+            case "brawler" -> 36.0;
+            case "wardenbane" -> 42.0;
+            case "meteorlord" -> 46.0;
+            case "unyielding" -> 55.0;
+            case "titan" -> 52.0;
+            case "sovereign" -> 56.0;
+            case "abyssal" -> 60.0;
+
+            case "runeforged" -> 54.0;
+            case "nocturne_emperor" -> 65.0;
+            case "eclipse_monarch" -> 75.0;
+            default -> 25.0;
+        };
+
+        int stars = Math.max(0, d.getStars(def.id()));
+        double starBonus = stars * 3.0; // mỗi sao tăng thêm 3% giảm đòn
+
+        // Giới hạn tối đa 85% để vẫn nhận sát thương hợp lý, không bị kẹt máu
+        return Math.min(85.0, baseReduction + starBonus);
     }
 
-    public double getMasteryHp(Player p) {
-        int c = getOwnedCount(p);
-        if (c >= 20) return 24;
-        if (c >= 15) return 15;
-        if (c >= 10) return 9;
-        if (c >= 5) return 5;
-        return 0;
+    /**
+     * Trừ sát thương nhận vào khi bị tấn công (kể cả sát thương từ kiếm).
+     */
+    public double applyDamageReduction(Player victim, double incomingDamage) {
+        if (incomingDamage <= 0.0) {
+            return 0.0;
+        }
+        double pct = getDamageReductionPercent(victim);
+        if (pct <= 0.0) {
+            return incomingDamage;
+        }
+        double finalDamage = incomingDamage * (1.0 - (pct / 100.0));
+        return Math.max(0.25, finalDamage);
+    }
+
+    /**
+     * Luôn trả về 0 để tuyệt đối không cộng thêm sát thương gây ra từ title.
+     */
+    public double getBonusDamage(Player attacker) {
+        return 0.0;
     }
 
     public double getMasteryDmg(Player p) {
-        int c = getOwnedCount(p);
-        if (c >= 20) return 6;
-        if (c >= 15) return 4;
-        if (c >= 10) return 2.5;
-        if (c >= 5) return 1;
-        return 0;
+        return 0.0;
     }
 
-    private double getEndPageHpMultiplier(String id) {
-        if (END_PAGE_TOP_TITLES.contains(id)) return 0.15;
-        if (END_PAGE_HIGH_TITLES.contains(id)) return 0.22;
-        if (LATE_MID_TITLES.contains(id)) return 0.28;
-        return 0.35;
+    public double getMasteryHp(Player p) {
+        return 0.0;
     }
 
-    public boolean hasSetXV(Player p) {
-        if (p.hasPermission("void.set.xv") || p.hasPermission("set.15") || p.hasPermission("set.xv")) return true;
-        int armorCount = 0;
-        for (ItemStack armor : p.getInventory().getArmorContents()) {
-            if (armor == null || !armor.hasItemMeta()) continue;
-            String name = ChatColor.stripColor(armor.getItemMeta().getDisplayName());
-            if (name.contains("XV") || name.contains("15")) {
-                armorCount++;
-            } else if (armor.getItemMeta().hasLore()) {
-                for (String line : armor.getItemMeta().getLore()) {
-                    String clean = ChatColor.stripColor(line);
-                    if (clean.contains("XV") || clean.contains("Set 15")) {
-                        armorCount++;
-                        break;
-                    }
-                }
+    public void applyStats(Player p) {
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        AttributeInstance maxHpAttr = p.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHpAttr == null) {
+            return;
+        }
+
+        // Đặt lại máu cơ bản 20 HP trước khi cộng buff từ title
+        maxHpAttr.setBaseValue(20.0);
+
+        if (d == null || d.getEquippedTitle() == null || d.getEquippedTitle().isEmpty()) {
+            if (p.getHealth() > maxHpAttr.getValue()) {
+                p.setHealth(maxHpAttr.getValue());
             }
+            return;
         }
-        if (armorCount >= 4) return true;
 
-        for (ItemStack item : p.getInventory().getContents()) {
-            if (item == null || !item.hasItemMeta()) continue;
-            String name = ChatColor.stripColor(item.getItemMeta().getDisplayName());
-            if (name.contains("Set XV") || name.contains("Set 15") || name.contains("[XV]")) return true;
+        TitleDef def = plugin.getTitleRegistry().get(d.getEquippedTitle());
+        if (def == null) {
+            return;
         }
-        return false;
-    }
 
-    public void clearBuffs(Player p) {
-        PlayerData data = plugin.getDataManager().getData(p.getUniqueId());
-        double prevHp = data.getAppliedHp();
-        if (prevHp > 0) {
-            AttributeInstance attr = p.getAttribute(Attribute.MAX_HEALTH);
-            if (attr != null) {
-                attr.setBaseValue(Math.max(20.0, attr.getBaseValue() - prevHp));
-            }
-            data.setAppliedHp(0);
+        int stars = Math.max(0, d.getStars(def.id()));
+        double hpBonus = def.hp() + (stars * 2.0);
+        double newMaxHp = 20.0 + hpBonus;
+
+        maxHpAttr.setBaseValue(newMaxHp);
+        if (p.getHealth() > newMaxHp) {
+            p.setHealth(newMaxHp);
         }
-        data.setAppliedDmg(0);
-    }
 
-    public void applyBuffs(Player p, String id) {
-        clearBuffs(p);
-        TitleDef def = plugin.getTitleRegistry().get(id);
-        if (def == null) return;
-
-        PlayerData data = plugin.getDataManager().getData(p.getUniqueId());
-        int star = data.getStar(id);
-        double endMult = getEndPageHpMultiplier(id);
-
-        double baseHp = def.hpBonus() * 0.35;
-        double starHp = star * 2.5;
-        double masteryHp = getMasteryHp(p) * 0.5;
-        double totalHp = (baseHp + starHp + masteryHp) * (endMult / 0.35);
-
-        double totalDmg = (def.dmgBonus() * 0.65) + (star * 1.5) + (getMasteryDmg(p) * 0.65);
-
-        if (totalHp > 0) {
-            AttributeInstance attr = p.getAttribute(Attribute.MAX_HEALTH);
-            if (attr != null) {
-                attr.setBaseValue(attr.getBaseValue() + totalHp);
-                data.setAppliedHp(totalHp);
-                p.setHealth(Math.min(attr.getValue(), p.getHealth() + (totalHp * 0.2)));
-            }
-        }
-        data.setAppliedDmg(totalDmg);
-
-        if (List.of("digger", "excavator", "worldbreaker", "starcaller", "meteorlord").contains(id)) {
-            p.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 300, 0, false, false));
-        }
-        if (List.of("celestial", "cosmic", "void", "nocturne_emperor", "eclipse_monarch").contains(id)) {
-            p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 240, 0, false, false));
+        if (def.perk().contains("Tốc độ 1")) {
+            p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 15, 0, true, false, false));
         }
     }
 
-    public void unlock(Player p, String id) {
-        PlayerData data = plugin.getDataManager().getData(p.getUniqueId());
-        data.getOwnedTitles().add(id);
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " permission set title." + id + " true");
-    }
+    public void equip(Player p, String titleId) {
+        TitleDef def = plugin.getTitleRegistry().get(titleId);
+        if (def == null) {
+            p.sendMessage(PREFIX + color("&cDanh hiệu không tồn tại."));
+            return;
+        }
 
-    public void equip(Player p, String id) {
-        TitleDef def = plugin.getTitleRegistry().get(id);
-        if (def == null) return;
-        PlayerData data = plugin.getDataManager().getData(p.getUniqueId());
-        data.setActiveTitle(id);
-        applyBuffs(p, id);
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        d.setEquippedTitle(def.id());
+        applyStats(p);
 
-        String tag = getPlayerTag(p, id);
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " meta setsuffix 50 \"" + tag + "\"");
-        p.sendMessage(PREFIX + color("&aĐã gắn danh hiệu ") + tag + color(" &acạnh tên &8(&c+" + (int) data.getAppliedDmg() + "% Sát thương &8| &a+" + (int) data.getAppliedHp() + " HP&8)"));
-        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.45f, 1.2f);
+        double redPct = getDamageReductionPercent(p);
+        double hpShown = def.hp() + (Math.max(0, d.getStars(def.id())) * 2.0);
+
+        p.sendMessage(PREFIX + color(
+                "&aĐã gắn danh hiệu " + def.baseTag() + " &acạnh tên &7(&bGiảm " + df.format(redPct)
+                        + "% sát thương &8| &a+" + df.format(hpShown) + " HP &8| &7+0% Sát thương&7)"
+        ));
     }
 
     public void unequip(Player p) {
-        PlayerData data = plugin.getDataManager().getData(p.getUniqueId());
-        data.setActiveTitle("");
-        clearBuffs(p);
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " meta clearsuffix 50");
-        p.sendMessage(PREFIX + color("&eĐã gỡ danh hiệu và buff khỏi nhân vật."));
-    }
-
-    public void checkQuests(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        int k = d.getKills(), b = d.getBlocks(), m = d.getMeteors(), t = d.getTotems();
-
-        checkUnlock(p, "hunter", k >= 15, "&aMở khóa &8[&eʜᴜɴᴛᴇʀ&8] &7(15 Kill)");
-        checkUnlock(p, "slayer", k >= 60, "&aMở khóa &8[&cꜱʟᴀʏᴇʀ&8] &7(60 Kill)");
-        checkUnlock(p, "executioner", k >= 200, "&aMở khóa &8[&4ᴇxᴇᴄᴜᴛɪᴏɴᴇʀ&8] &7(200 Kill)");
-        checkUnlock(p, "bloodlust", k >= 500, "&cMở khóa &8[&4ʙʟᴏᴏᴅʟᴜꜱᴛ&8] &7(500 Kill)");
-
-        checkUnlock(p, "digger", b >= 2000, "&aMở khóa &8[&7ᴅɪɢɢᴇʀ&8] &7(2.000 Block)");
-        checkUnlock(p, "excavator", b >= 15000, "&aMở khóa &8[&3ᴇxᴄᴀᴠᴀᴛᴏʀ&8] &7(15.000 Block)");
-        checkUnlock(p, "worldbreaker", b >= 60000, "&bMở khóa &8[&bᴡᴏʀʟᴅʙʀᴇᴀᴋᴇʀ&8] &7(60.000 Block)");
-        checkUnlock(p, "starcaller", m >= 25, "&6Mở khóa &8[&6ꜱᴛᴀʀᴄᴀʟʟᴇʀ&8] &7(25 Lõi Thiên Thạch)");
-        checkUnlock(p, "duelist", k >= 100 && m >= 10, "&dMở khóa &8[&dᴅᴜᴇʟɪꜱᴛ&8] &7(100 Kill + 10 Thiên Thạch)");
-
-        checkUnlock(p, "brawler", k >= 35 && b >= 5000, "&eMở khóa &8[&eʙʀᴀᴡʟᴇʀ&8] &7(35 Kill + 5.000 Block)");
-        checkUnlock(p, "wardenbane", m >= 40, "&3Mở khóa &8[&3ᴡᴀʀᴅᴇɴʙᴀɴᴇ&8] &7(40 Lõi Thiên Thạch)");
-        checkUnlock(p, "meteorlord", m >= 80, "&6Mở khóa &8[&6ᴍᴇᴛᴇᴏʀʟᴏʀᴅ&8] &7(80 Lõi Thiên Thạch)");
-        checkUnlock(p, "unyielding", b >= 40000, "&aMở khóa &8[&aᴜɴʏɪᴇʟᴅɪɴɢ&8] &7(40.000 Block)");
-        checkUnlock(p, "titan", k >= 750, "&cMở khóa &8[&cᴛɪᴛᴀɴ&8] &7(750 Kill)");
-        checkUnlock(p, "sovereign", k >= 300 && m >= 35, "&9Mở khóa &8[&9ꜱᴏᴠᴇʀᴇɪɢɴ&8] &7(300 Kill + 35 Thiên Thạch)");
-        checkUnlock(p, "abyssal", b >= 85000 && m >= 45, "&5Mở khóa &8[&5ᴀʙʏꜱꜱᴀʟ&8] &7(85.000 Block + 45 Thiên Thạch)");
-
-        if (t >= 30 && b >= 80000 && m >= 100 && k >= 200 && !hasTitle(p, "nocturne_emperor")) {
-            unlock(p, "nocturne_emperor");
-            Bukkit.broadcastMessage(QUEST_PREFIX + color("&5✦ &f" + p.getName() + " &dvượt qua thử thách huyền bí và nhận &8[&5ɴᴏᴄᴛᴜʀɴᴇ ᴇᴍᴘᴇʀᴏʀ&8]&d!"));
-        }
-
-        if (t >= 60 && b >= 150000 && m >= 200 && k >= 350 && hasSetXV(p) && !hasTitle(p, "eclipse_monarch")) {
-            unlock(p, "eclipse_monarch");
-            Bukkit.broadcastMessage(QUEST_PREFIX + color("&d✦ &f" + p.getName() + " &đạt đỉnh cao Tối Thượng với Set XV và mở khóa &8[&dᴇᴄʟɪᴘꜱᴇ ᴍᴏɴᴀʀᴄʜ&8]&d!"));
-        }
+        d.setEquippedTitle("");
+        applyStats(p);
+        p.sendMessage(PREFIX + color("&7Đã gỡ danh hiệu và đặt lại chỉ số về mặc định."));
     }
 
-    private void checkUnlock(Player p, String id, boolean cond, String msg) {
-        if (cond && !hasTitle(p, id)) {
-            unlock(p, id);
-            p.sendMessage(QUEST_PREFIX + color(msg));
-        }
+    public void unlock(Player p, String titleId) {
+        TitleDef def = plugin.getTitleRegistry().get(titleId);
+        if (def == null) return;
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        d.unlockTitle(def.id());
     }
 
     public void upgradeActiveTitle(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        String id = d.getActiveTitle();
-        if (id.isEmpty()) {
-            p.sendMessage(PREFIX + color("&cBạn cần đeo một danh hiệu trước khi nâng sao (&e/title&c)."));
+        if (d.getEquippedTitle() == null || d.getEquippedTitle().isEmpty()) {
+            p.sendMessage(PREFIX + color("&cBạn chưa đeo danh hiệu nào để nâng sao."));
             return;
         }
-        int star = d.getStar(id);
-        if (star >= 3) {
-            p.sendMessage(PREFIX + color("&6Danh hiệu này đã đạt cấp tối đa &c★★★&6!"));
+        TitleDef def = plugin.getTitleRegistry().get(d.getEquippedTitle());
+        if (def == null) return;
+
+        int cur = d.getStars(def.id());
+        if (cur >= 3) {
+            p.sendMessage(PREFIX + color("&eDanh hiệu này đã đạt tối đa ★★★."));
             return;
         }
-        int next = star + 1;
-        int reqK = next * 50, reqB = next * 10000, reqM = next * 15;
-        if (d.getKills() < reqK || d.getBlocks() < reqB || d.getMeteors() < reqM) {
-            p.sendMessage(PREFIX + color("&cCần &e" + reqK + " Kill, " + reqB + " Block, " + reqM + " Lõi &cđể nâng lên &e" + next + " Sao&c."));
-            return;
-        }
-        d.setKills(d.getKills() - reqK);
-        d.setBlocks(d.getBlocks() - reqB);
-        d.setMeteors(d.getMeteors() - reqM);
-        d.setStar(id, next);
-        equip(p, id);
-        p.sendMessage(QUEST_PREFIX + color("&aNâng cấp thành công danh hiệu ") + getPlayerTag(p, id) + color(" &alên cấp &e" + next + " Sao &8(&a+2.5 HP &c+1.5% DMG&8)!"));
-        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.3f);
+        d.setStars(def.id(), cur + 1);
+        applyStats(p);
+        p.sendMessage(PREFIX + color("&aĐã nâng cấp danh hiệu lên &e" + (cur + 1) + "/3★&a! Giảm &b"
+                + df.format(getDamageReductionPercent(p)) + "% &asát thương."));
     }
 
     public void craftSecretTitle(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (hasTitle(p, "runeforged")) {
-            p.sendMessage(PREFIX + color("&eBạn đã chế tạo danh hiệu bí mật &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8] &erồi!"));
-            equip(p, "runeforged");
-            return;
-        }
         if (d.getShards() < 50) {
-            p.sendMessage(PREFIX + color("&cCần &e50 Mảnh Cổ Ngữ &cđể ghép danh hiệu bí mật &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8] &7(Hiện có: &e" + d.getShards() + "&7)."));
+            p.sendMessage(PREFIX + color("&cBạn cần 50 Mảnh Cổ Ngữ (hiện có: &e" + d.getShards() + "&c)."));
             return;
         }
         d.setShards(d.getShards() - 50);
         unlock(p, "runeforged");
         equip(p, "runeforged");
-        Bukkit.broadcastMessage(QUEST_PREFIX + color("&6✦ &f" + p.getName() + " &6đã dùng 50 Mảnh Cổ Ngữ ghép thành công danh hiệu bí mật &8[&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ&8]&6!"));
+    }
+
+    public void checkQuests(Player p) {
+        Bukkit.getScheduler().runTask(plugin, () -> applyStats(p));
+    }
+
+    public int getOwnedCount(Player p) {
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        return d == null ? 0 : d.getUnlockedTitles().size();
     }
 }
