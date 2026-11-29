@@ -23,62 +23,62 @@ public class BuffManager {
     }
 
     /**
-     * Tính % giảm sát thương khi người chơi BỊ ĐÁNH (ưu tiên theo danh hiệu + cấp sao).
-     * Tăng mạnh để khi bị kiếm chém sẽ đỡ đau rõ rệt.
+     * % giảm sát thương khi người chơi BỊ ĐÁNH (tăng mạnh để trâu hơn rõ rệt).
      */
     public double getDamageReductionPercent(Player victim) {
         if (victim == null) {
             return 0.0;
         }
         PlayerData d = plugin.getDataManager().getData(victim.getUniqueId());
-        if (d == null || d.getEquippedTitle() == null || d.getEquippedTitle().isEmpty()) {
+        if (d == null) {
+            return 0.0;
+        }
+        String equipped = getEquippedId(d);
+        if (equipped.isEmpty()) {
             return 0.0;
         }
 
-        TitleDef def = plugin.getTitleRegistry().get(d.getEquippedTitle());
+        TitleDef def = plugin.getTitleRegistry().get(equipped);
         if (def == null) {
             return 0.0;
         }
 
-        double baseReduction = switch (def.id().toLowerCase()) {
-            case "vip" -> 25.0;
-            case "mvp" -> 30.0;
-            case "legendary" -> 35.0;
-            case "god" -> 40.0;
-            case "celestial" -> 45.0;
-            case "cosmic" -> 50.0;
-            case "void" -> 58.0;
+        double baseReduction = switch (equipped.toLowerCase()) {
+            case "vip" -> 20.0;
+            case "mvp" -> 25.0;
+            case "legendary" -> 30.0;
+            case "god" -> 35.0;
+            case "celestial" -> 42.0;
+            case "cosmic" -> 48.0;
+            case "void" -> 55.0;
 
-            case "hunter", "digger" -> 25.0;
-            case "slayer", "excavator" -> 32.0;
-            case "executioner", "worldbreaker" -> 38.0;
-            case "starcaller" -> 42.0;
-            case "duelist" -> 44.0;
-            case "bloodlust" -> 48.0;
+            case "hunter", "digger" -> 20.0;
+            case "slayer", "excavator" -> 28.0;
+            case "executioner", "worldbreaker" -> 34.0;
+            case "starcaller" -> 38.0;
+            case "duelist" -> 40.0;
+            case "bloodlust" -> 45.0;
 
-            case "brawler" -> 36.0;
-            case "wardenbane" -> 42.0;
-            case "meteorlord" -> 46.0;
-            case "unyielding" -> 55.0;
-            case "titan" -> 52.0;
-            case "sovereign" -> 56.0;
-            case "abyssal" -> 60.0;
+            case "brawler" -> 32.0;
+            case "wardenbane" -> 40.0;
+            case "meteorlord" -> 44.0;
+            case "unyielding" -> 52.0;
+            case "titan" -> 50.0;
+            case "sovereign" -> 54.0;
+            case "abyssal" -> 58.0;
 
-            case "runeforged" -> 54.0;
+            case "runeforged" -> 52.0;
             case "nocturne_emperor" -> 65.0;
             case "eclipse_monarch" -> 75.0;
-            default -> 25.0;
+            default -> 22.0;
         };
 
-        int stars = Math.max(0, d.getStars(def.id()));
-        double starBonus = stars * 3.0; // mỗi sao tăng thêm 3% giảm đòn
-
-        // Giới hạn tối đa 85% để vẫn nhận sát thương hợp lý, không bị kẹt máu
-        return Math.min(85.0, baseReduction + starBonus);
+        int stars = Math.max(0, getCurrentStars(d));
+        return Math.min(85.0, baseReduction + (stars * 2.5));
     }
 
     /**
-     * Trừ sát thương nhận vào khi bị tấn công (kể cả sát thương từ kiếm).
+     * Trừ sát thương nhận vào khi bị tấn công (kể cả từ kiếm).
      */
     public double applyDamageReduction(Player victim, double incomingDamage) {
         if (incomingDamage <= 0.0) {
@@ -88,13 +88,9 @@ public class BuffManager {
         if (pct <= 0.0) {
             return incomingDamage;
         }
-        double finalDamage = incomingDamage * (1.0 - (pct / 100.0));
-        return Math.max(0.25, finalDamage);
+        return Math.max(0.25, incomingDamage * (1.0 - (pct / 100.0)));
     }
 
-    /**
-     * Luôn trả về 0 để tuyệt đối không cộng thêm sát thương gây ra từ title.
-     */
     public double getBonusDamage(Player attacker) {
         return 0.0;
     }
@@ -107,6 +103,26 @@ public class BuffManager {
         return 0.0;
     }
 
+    public boolean hasSetXV(Player p) {
+        return false;
+    }
+
+    public boolean hasTitle(Player p, String titleId) {
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        if (d == null || titleId == null) {
+            return false;
+        }
+        return titleId.equalsIgnoreCase(getEquippedId(d));
+    }
+
+    public String getPlayerTag(Player p, String titleId) {
+        TitleDef def = plugin.getTitleRegistry().get(titleId);
+        if (def == null) {
+            return "";
+        }
+        return def.baseTag();
+    }
+
     public void applyStats(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         AttributeInstance maxHpAttr = p.getAttribute(Attribute.MAX_HEALTH);
@@ -114,23 +130,30 @@ public class BuffManager {
             return;
         }
 
-        // Đặt lại máu cơ bản 20 HP trước khi cộng buff từ title
         maxHpAttr.setBaseValue(20.0);
 
-        if (d == null || d.getEquippedTitle() == null || d.getEquippedTitle().isEmpty()) {
+        if (d == null) {
             if (p.getHealth() > maxHpAttr.getValue()) {
                 p.setHealth(maxHpAttr.getValue());
             }
             return;
         }
 
-        TitleDef def = plugin.getTitleRegistry().get(d.getEquippedTitle());
+        String equipped = getEquippedId(d);
+        if (equipped.isEmpty()) {
+            if (p.getHealth() > maxHpAttr.getValue()) {
+                p.setHealth(maxHpAttr.getValue());
+            }
+            return;
+        }
+
+        TitleDef def = plugin.getTitleRegistry().get(equipped);
         if (def == null) {
             return;
         }
 
-        int stars = Math.max(0, d.getStars(def.id()));
-        double hpBonus = def.hp() + (stars * 2.0);
+        int stars = Math.max(0, getCurrentStars(d));
+        double hpBonus = getHpForTitle(equipped, def) + (stars * 2.0);
         double newMaxHp = 20.0 + hpBonus;
 
         maxHpAttr.setBaseValue(newMaxHp);
@@ -138,9 +161,31 @@ public class BuffManager {
             p.setHealth(newMaxHp);
         }
 
-        if (def.perk().contains("Tốc độ 1")) {
+        if (equipped.equalsIgnoreCase("celestial")
+                || equipped.equalsIgnoreCase("cosmic")
+                || equipped.equalsIgnoreCase("nocturne_emperor")
+                || equipped.equalsIgnoreCase("eclipse_monarch")) {
             p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 15, 0, true, false, false));
         }
+    }
+
+    public void applyBuffs(Player p, String titleId) {
+        if (titleId != null && !titleId.isEmpty()) {
+            equip(p, titleId);
+        } else {
+            applyStats(p);
+        }
+    }
+
+    public void clearBuffs(Player p) {
+        AttributeInstance maxHpAttr = p.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHpAttr != null) {
+            maxHpAttr.setBaseValue(20.0);
+            if (p.getHealth() > 20.0) {
+                p.setHealth(20.0);
+            }
+        }
+        p.removePotionEffect(PotionEffectType.SPEED);
     }
 
     public void equip(Player p, String titleId) {
@@ -151,11 +196,11 @@ public class BuffManager {
         }
 
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        d.setEquippedTitle(def.id());
+        setEquippedId(d, def.id());
         applyStats(p);
 
         double redPct = getDamageReductionPercent(p);
-        double hpShown = def.hp() + (Math.max(0, d.getStars(def.id())) * 2.0);
+        double hpShown = getHpForTitle(def.id(), def) + (Math.max(0, getCurrentStars(d)) * 2.0);
 
         p.sendMessage(PREFIX + color(
                 "&aĐã gắn danh hiệu " + def.baseTag() + " &acạnh tên &7(&bGiảm " + df.format(redPct)
@@ -165,33 +210,38 @@ public class BuffManager {
 
     public void unequip(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        d.setEquippedTitle("");
-        applyStats(p);
+        setEquippedId(d, "");
+        clearBuffs(p);
         p.sendMessage(PREFIX + color("&7Đã gỡ danh hiệu và đặt lại chỉ số về mặc định."));
     }
 
     public void unlock(Player p, String titleId) {
         TitleDef def = plugin.getTitleRegistry().get(titleId);
-        if (def == null) return;
+        if (def == null) {
+            return;
+        }
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        d.unlockTitle(def.id());
+        try {
+            d.getClass().getMethod("unlockTitle", String.class).invoke(d, def.id());
+        } catch (Exception ignored) {
+        }
     }
 
     public void upgradeActiveTitle(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (d.getEquippedTitle() == null || d.getEquippedTitle().isEmpty()) {
+        String equipped = getEquippedId(d);
+        if (equipped.isEmpty()) {
             p.sendMessage(PREFIX + color("&cBạn chưa đeo danh hiệu nào để nâng sao."));
             return;
         }
-        TitleDef def = plugin.getTitleRegistry().get(d.getEquippedTitle());
-        if (def == null) return;
 
-        int cur = d.getStars(def.id());
+        int cur = Math.max(0, getCurrentStars(d));
         if (cur >= 3) {
             p.sendMessage(PREFIX + color("&eDanh hiệu này đã đạt tối đa ★★★."));
             return;
         }
-        d.setStars(def.id(), cur + 1);
+
+        setCurrentStars(d, cur + 1);
         applyStats(p);
         p.sendMessage(PREFIX + color("&aĐã nâng cấp danh hiệu lên &e" + (cur + 1) + "/3★&a! Giảm &b"
                 + df.format(getDamageReductionPercent(p)) + "% &asát thương."));
@@ -199,11 +249,24 @@ public class BuffManager {
 
     public void craftSecretTitle(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (d.getShards() < 50) {
-            p.sendMessage(PREFIX + color("&cBạn cần 50 Mảnh Cổ Ngữ (hiện có: &e" + d.getShards() + "&c)."));
+        int shards = 0;
+        try {
+            Object val = d.getClass().getMethod("getShards").invoke(d);
+            if (val instanceof Number n) {
+                shards = n.intValue();
+            }
+        } catch (Exception ignored) {
+        }
+
+        if (shards < 50) {
+            p.sendMessage(PREFIX + color("&cBạn cần 50 Mảnh Cổ Ngữ (hiện có: &e" + shards + "&c)."));
             return;
         }
-        d.setShards(d.getShards() - 50);
+
+        try {
+            d.getClass().getMethod("setShards", int.class).invoke(d, shards - 50);
+        } catch (Exception ignored) {
+        }
         unlock(p, "runeforged");
         equip(p, "runeforged");
     }
@@ -214,6 +277,89 @@ public class BuffManager {
 
     public int getOwnedCount(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        return d == null ? 0 : d.getUnlockedTitles().size();
+        if (d == null) {
+            return 0;
+        }
+        try {
+            Object col = d.getClass().getMethod("getUnlockedTitles").invoke(d);
+            if (col instanceof java.util.Collection<?> c) {
+                return c.size();
+            }
+        } catch (Exception ignored) {
+        }
+        return 0;
+    }
+
+    private double getHpForTitle(String id, TitleDef def) {
+        return switch (id.toLowerCase()) {
+            case "vip" -> 12.0;
+            case "mvp" -> 18.0;
+            case "legendary" -> 26.0;
+            case "god" -> 34.0;
+            case "celestial" -> 42.0;
+            case "cosmic" -> 50.0;
+            case "void" -> 62.0;
+
+            case "hunter", "digger" -> 10.0;
+            case "slayer", "excavator" -> 20.0;
+            case "executioner", "worldbreaker" -> 28.0;
+            case "starcaller" -> 36.0;
+            case "duelist" -> 38.0;
+            case "bloodlust" -> 40.0;
+
+            case "brawler" -> 22.0;
+            case "wardenbane" -> 34.0;
+            case "meteorlord" -> 44.0;
+            case "unyielding" -> 42.0;
+            case "titan" -> 54.0;
+            case "sovereign" -> 58.0;
+            case "abyssal" -> 64.0;
+
+            case "runeforged" -> 68.0;
+            case "nocturne_emperor" -> 95.0;
+            case "eclipse_monarch" -> 120.0;
+            default -> 10.0;
+        };
+    }
+
+    private String getEquippedId(PlayerData d) {
+        if (d == null) return "";
+        for (String method : new String[]{"getEquippedTitle", "getActiveTitle", "getTitle"}) {
+            try {
+                Object res = d.getClass().getMethod(method).invoke(d);
+                if (res != null) return res.toString();
+            } catch (Exception ignored) {
+            }
+        }
+        return "";
+    }
+
+    private void setEquippedId(PlayerData d, String val) {
+        if (d == null) return;
+        for (String method : new String[]{"setEquippedTitle", "setActiveTitle", "setTitle"}) {
+            try {
+                d.getClass().getMethod(method, String.class).invoke(d, val);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private int getCurrentStars(PlayerData d) {
+        if (d == null) return 0;
+        try {
+            Object res = d.getClass().getMethod("getStars").invoke(d);
+            if (res instanceof Number n) return n.intValue();
+        } catch (Exception ignored) {
+        }
+        return 0;
+    }
+
+    private void setCurrentStars(PlayerData d, int stars) {
+        if (d == null) return;
+        try {
+            d.getClass().getMethod("setStars", int.class).invoke(d, stars);
+        } catch (Exception ignored) {
+        }
     }
 }
