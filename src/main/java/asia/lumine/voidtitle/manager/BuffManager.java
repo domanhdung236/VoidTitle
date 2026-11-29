@@ -23,7 +23,7 @@ public class BuffManager {
     }
 
     /**
-     * % giảm sát thương khi người chơi BỊ ĐÁNH (tăng mạnh để trâu hơn rõ rệt).
+     * % giảm sát thương khi người chơi BỊ ĐÁNH (tăng rất mạnh để đỡ đòn trâu hơn nữa).
      */
     public double getDamageReductionPercent(Player victim) {
         if (victim == null) {
@@ -44,41 +44,41 @@ public class BuffManager {
         }
 
         double baseReduction = switch (equipped.toLowerCase()) {
-            case "vip" -> 20.0;
-            case "mvp" -> 25.0;
-            case "legendary" -> 30.0;
-            case "god" -> 35.0;
-            case "celestial" -> 42.0;
-            case "cosmic" -> 48.0;
-            case "void" -> 55.0;
+            case "vip" -> 40.0;
+            case "mvp" -> 45.0;
+            case "legendary" -> 50.0;
+            case "god" -> 55.0;
+            case "celestial" -> 60.0;
+            case "cosmic" -> 66.0;
+            case "void" -> 72.0;
 
-            case "hunter", "digger" -> 20.0;
-            case "slayer", "excavator" -> 28.0;
-            case "executioner", "worldbreaker" -> 34.0;
-            case "starcaller" -> 38.0;
-            case "duelist" -> 40.0;
-            case "bloodlust" -> 45.0;
+            case "hunter", "digger" -> 40.0;
+            case "slayer", "excavator" -> 46.0;
+            case "executioner", "worldbreaker" -> 52.0;
+            case "starcaller" -> 58.0;
+            case "duelist" -> 58.0;
+            case "bloodlust" -> 60.0;
 
-            case "brawler" -> 32.0;
-            case "wardenbane" -> 40.0;
-            case "meteorlord" -> 44.0;
-            case "unyielding" -> 52.0;
-            case "titan" -> 50.0;
-            case "sovereign" -> 54.0;
-            case "abyssal" -> 58.0;
+            case "brawler" -> 50.0;
+            case "wardenbane" -> 58.0;
+            case "meteorlord" -> 62.0;
+            case "unyielding" -> 70.0;
+            case "titan" -> 68.0;
+            case "sovereign" -> 70.0;
+            case "abyssal" -> 74.0;
 
-            case "runeforged" -> 52.0;
-            case "nocturne_emperor" -> 65.0;
-            case "eclipse_monarch" -> 75.0;
-            default -> 22.0;
+            case "runeforged" -> 68.0;
+            case "nocturne_emperor" -> 80.0;
+            case "eclipse_monarch" -> 85.0;
+            default -> 40.0;
         };
 
         int stars = Math.max(0, getCurrentStars(d));
-        return Math.min(85.0, baseReduction + (stars * 2.5));
+        return Math.min(88.0, baseReduction + (stars * 1.0));
     }
 
     /**
-     * Trừ sát thương nhận vào khi bị tấn công (kể cả từ kiếm).
+     * Trừ sát thương nhận vào khi bị tấn công (bao gồm sát thương từ kiếm).
      */
     public double applyDamageReduction(Player victim, double incomingDamage) {
         if (incomingDamage <= 0.0) {
@@ -88,7 +88,45 @@ public class BuffManager {
         if (pct <= 0.0) {
             return incomingDamage;
         }
-        return Math.max(0.25, incomingDamage * (1.0 - (pct / 100.0)));
+        return Math.max(0.2, incomingDamage * (1.0 - (pct / 100.0)));
+    }
+
+    /**
+     * Cho phép OP trang bị mọi danh hiệu kể cả khi chưa đủ mốc hoặc chưa mở khóa.
+     */
+    public boolean canEquipTitle(Player p, String titleId) {
+        if (p == null || titleId == null || titleId.isEmpty()) {
+            return false;
+        }
+        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
+            return plugin.getTitleRegistry().get(titleId) != null;
+        }
+        return hasUnlockedTitle(p, titleId);
+    }
+
+    public boolean hasUnlockedTitle(Player p, String titleId) {
+        if (p == null || titleId == null || titleId.isEmpty()) {
+            return false;
+        }
+        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
+            return true;
+        }
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        if (d == null) {
+            return false;
+        }
+        try {
+            Object col = d.getClass().getMethod("getUnlockedTitles").invoke(d);
+            if (col instanceof java.util.Collection<?> c) {
+                for (Object item : c) {
+                    if (item != null && titleId.equalsIgnoreCase(item.toString())) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     public double getBonusDamage(Player attacker) {
@@ -108,11 +146,17 @@ public class BuffManager {
     }
 
     public boolean hasTitle(Player p, String titleId) {
-        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (d == null || titleId == null) {
+        if (p == null || titleId == null) {
             return false;
         }
-        return titleId.equalsIgnoreCase(getEquippedId(d));
+        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
+            return true;
+        }
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        if (d == null) {
+            return false;
+        }
+        return titleId.equalsIgnoreCase(getEquippedId(d)) || hasUnlockedTitle(p, titleId);
     }
 
     public String getPlayerTag(Player p, String titleId) {
@@ -153,7 +197,7 @@ public class BuffManager {
         }
 
         int stars = Math.max(0, getCurrentStars(d));
-        double hpBonus = getHpForTitle(equipped, def) + (stars * 2.0);
+        double hpBonus = getHpForTitle(equipped) + (stars * 2.0);
         double newMaxHp = 20.0 + hpBonus;
 
         maxHpAttr.setBaseValue(newMaxHp);
@@ -196,11 +240,16 @@ public class BuffManager {
         }
 
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        // Nếu người chơi có OP thì tự mở khóa nội bộ để đảm bảo trang bị được mọi danh hiệu
+        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
+            unlock(p, def.id());
+        }
+
         setEquippedId(d, def.id());
         applyStats(p);
 
         double redPct = getDamageReductionPercent(p);
-        double hpShown = getHpForTitle(def.id(), def) + (Math.max(0, getCurrentStars(d)) * 2.0);
+        double hpShown = getHpForTitle(def.id()) + (Math.max(0, getCurrentStars(d)) * 2.0);
 
         p.sendMessage(PREFIX + color(
                 "&aĐã gắn danh hiệu " + def.baseTag() + " &acạnh tên &7(&bGiảm " + df.format(redPct)
@@ -290,35 +339,35 @@ public class BuffManager {
         return 0;
     }
 
-    private double getHpForTitle(String id, TitleDef def) {
+    private double getHpForTitle(String id) {
         return switch (id.toLowerCase()) {
-            case "vip" -> 12.0;
-            case "mvp" -> 18.0;
-            case "legendary" -> 26.0;
-            case "god" -> 34.0;
-            case "celestial" -> 42.0;
-            case "cosmic" -> 50.0;
-            case "void" -> 62.0;
+            case "vip" -> 14.0;
+            case "mvp" -> 20.0;
+            case "legendary" -> 28.0;
+            case "god" -> 36.0;
+            case "celestial" -> 44.0;
+            case "cosmic" -> 52.0;
+            case "void" -> 64.0;
 
-            case "hunter", "digger" -> 10.0;
-            case "slayer", "excavator" -> 20.0;
-            case "executioner", "worldbreaker" -> 28.0;
-            case "starcaller" -> 36.0;
-            case "duelist" -> 38.0;
-            case "bloodlust" -> 40.0;
+            case "hunter", "digger" -> 12.0;
+            case "slayer", "excavator" -> 22.0;
+            case "executioner", "worldbreaker" -> 30.0;
+            case "starcaller" -> 38.0;
+            case "duelist" -> 40.0;
+            case "bloodlust" -> 42.0;
 
-            case "brawler" -> 22.0;
-            case "wardenbane" -> 34.0;
-            case "meteorlord" -> 44.0;
-            case "unyielding" -> 42.0;
-            case "titan" -> 54.0;
-            case "sovereign" -> 58.0;
-            case "abyssal" -> 64.0;
+            case "brawler" -> 24.0;
+            case "wardenbane" -> 36.0;
+            case "meteorlord" -> 46.0;
+            case "unyielding" -> 44.0;
+            case "titan" -> 56.0;
+            case "sovereign" -> 60.0;
+            case "abyssal" -> 66.0;
 
-            case "runeforged" -> 68.0;
+            case "runeforged" -> 70.0;
             case "nocturne_emperor" -> 95.0;
             case "eclipse_monarch" -> 120.0;
-            default -> 10.0;
+            default -> 12.0;
         };
     }
 
