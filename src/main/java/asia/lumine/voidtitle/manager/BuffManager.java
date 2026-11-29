@@ -14,11 +14,24 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 import java.util.List;
+import java.util.Set;
 
 import static asia.lumine.voidtitle.VoidTitlePlugin.*;
 
 public class BuffManager {
     private final VoidTitlePlugin plugin;
+
+    private static final Set<String> END_PAGE_TOP_TITLES = Set.of(
+            "nocturne_emperor", "eclipse_monarch"
+    );
+
+    private static final Set<String> END_PAGE_HIGH_TITLES = Set.of(
+            "void", "cosmic", "celestial", "runeforged", "abyssal", "sovereign"
+    );
+
+    private static final Set<String> LATE_MID_TITLES = Set.of(
+            "titan", "meteorlord", "unyielding", "worldbreaker", "wardenbane", "duelist", "starcaller"
+    );
 
     public BuffManager(VoidTitlePlugin plugin) {
         this.plugin = plugin;
@@ -52,20 +65,27 @@ public class BuffManager {
 
     public double getMasteryHp(Player p) {
         int c = getOwnedCount(p);
-        if (c >= 20) return 80;
-        if (c >= 15) return 50;
-        if (c >= 10) return 30;
-        if (c >= 5) return 15;
+        if (c >= 20) return 40;
+        if (c >= 15) return 25;
+        if (c >= 10) return 15;
+        if (c >= 5) return 8;
         return 0;
     }
 
     public double getMasteryDmg(Player p) {
         int c = getOwnedCount(p);
-        if (c >= 20) return 10;
-        if (c >= 15) return 7;
-        if (c >= 10) return 4;
-        if (c >= 5) return 2;
+        if (c >= 20) return 8;
+        if (c >= 15) return 5;
+        if (c >= 10) return 3;
+        if (c >= 5) return 1.5;
         return 0;
+    }
+
+    private double getEndPageHpMultiplier(String id) {
+        if (END_PAGE_TOP_TITLES.contains(id)) return 0.25;
+        if (END_PAGE_HIGH_TITLES.contains(id)) return 0.35;
+        if (LATE_MID_TITLES.contains(id)) return 0.4;
+        return 0.5;
     }
 
     public boolean hasSetXV(Player p) {
@@ -116,15 +136,21 @@ public class BuffManager {
 
         PlayerData data = plugin.getDataManager().getData(p.getUniqueId());
         int star = data.getStar(id);
-        double totalHp = def.hpBonus() + (star * 8) + getMasteryHp(p);
-        double totalDmg = def.dmgBonus() + (star * 3) + getMasteryDmg(p);
+        double endMult = getEndPageHpMultiplier(id);
+
+        double baseHalfHp = def.hpBonus() * 0.5;
+        double starHp = star * 4.0;
+        double masteryHp = getMasteryHp(p) * 0.5;
+        double totalHp = (baseHalfHp + starHp + masteryHp) * (endMult / 0.5);
+
+        double totalDmg = (def.dmgBonus() * 0.75) + (star * 2.0) + (getMasteryDmg(p) * 0.75);
 
         if (totalHp > 0) {
             AttributeInstance attr = p.getAttribute(Attribute.MAX_HEALTH);
             if (attr != null) {
                 attr.setBaseValue(attr.getBaseValue() + totalHp);
                 data.setAppliedHp(totalHp);
-                p.setHealth(Math.min(attr.getValue(), p.getHealth() + (totalHp / 2.0)));
+                p.setHealth(Math.min(attr.getValue(), p.getHealth() + (totalHp * 0.25)));
             }
         }
         data.setAppliedDmg(totalDmg);
@@ -228,7 +254,7 @@ public class BuffManager {
         d.setMeteors(d.getMeteors() - reqM);
         d.setStar(id, next);
         equip(p, id);
-        p.sendMessage(QUEST_PREFIX + color("&aNang cap thanh cong danh hieu ") + getPlayerTag(p, id) + color(" &alen cap &e" + next + " Sao &8(&a+8 HP &c+3% DMG&8)!"));
+        p.sendMessage(QUEST_PREFIX + color("&aNang cap thanh cong danh hieu ") + getPlayerTag(p, id) + color(" &alen cap &e" + next + " Sao &8(&a+4 HP &c+2% DMG&8)!"));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.3f);
     }
 
