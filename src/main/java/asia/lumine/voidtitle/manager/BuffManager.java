@@ -10,6 +10,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.text.DecimalFormat;
 
 import static asia.lumine.voidtitle.VoidTitlePlugin.*;
@@ -22,9 +24,6 @@ public class BuffManager {
         this.plugin = plugin;
     }
 
-    /**
-     * % giảm sát thương khi người chơi BỊ ĐÁNH (tăng rất mạnh để đỡ đòn trâu hơn nữa).
-     */
     public double getDamageReductionPercent(Player victim) {
         if (victim == null) {
             return 0.0;
@@ -77,9 +76,6 @@ public class BuffManager {
         return Math.min(88.0, baseReduction + (stars * 1.0));
     }
 
-    /**
-     * Trừ sát thương nhận vào khi bị tấn công (bao gồm sát thương từ kiếm).
-     */
     public double applyDamageReduction(Player victim, double incomingDamage) {
         if (incomingDamage <= 0.0) {
             return 0.0;
@@ -91,9 +87,6 @@ public class BuffManager {
         return Math.max(0.2, incomingDamage * (1.0 - (pct / 100.0)));
     }
 
-    /**
-     * Cho phép OP trang bị mọi danh hiệu kể cả khi chưa đủ mốc hoặc chưa mở khóa.
-     */
     public boolean canEquipTitle(Player p, String titleId) {
         if (p == null || titleId == null || titleId.isEmpty()) {
             return false;
@@ -160,7 +153,15 @@ public class BuffManager {
     }
 
     public String getPlayerTag(Player p, String titleId) {
-        TitleDef def = plugin.getTitleRegistry().get(titleId);
+        String targetId = titleId;
+        if ((targetId == null || targetId.isEmpty()) && p != null) {
+            PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+            targetId = getEquippedId(d);
+        }
+        if (targetId == null || targetId.isEmpty()) {
+            return "";
+        }
+        TitleDef def = plugin.getTitleRegistry().get(targetId);
         if (def == null) {
             return "";
         }
@@ -180,6 +181,7 @@ public class BuffManager {
             if (p.getHealth() > maxHpAttr.getValue()) {
                 p.setHealth(maxHpAttr.getValue());
             }
+            refreshVisualName(p, null);
             return;
         }
 
@@ -188,11 +190,13 @@ public class BuffManager {
             if (p.getHealth() > maxHpAttr.getValue()) {
                 p.setHealth(maxHpAttr.getValue());
             }
+            refreshVisualName(p, null);
             return;
         }
 
         TitleDef def = plugin.getTitleRegistry().get(equipped);
         if (def == null) {
+            refreshVisualName(p, null);
             return;
         }
 
@@ -205,12 +209,15 @@ public class BuffManager {
             p.setHealth(newMaxHp);
         }
 
+        p.removePotionEffect(PotionEffectType.SPEED);
         if (equipped.equalsIgnoreCase("celestial")
                 || equipped.equalsIgnoreCase("cosmic")
                 || equipped.equalsIgnoreCase("nocturne_emperor")
                 || equipped.equalsIgnoreCase("eclipse_monarch")) {
             p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 15, 0, true, false, false));
         }
+
+        refreshVisualName(p, def);
     }
 
     public void applyBuffs(Player p, String titleId) {
@@ -230,6 +237,7 @@ public class BuffManager {
             }
         }
         p.removePotionEffect(PotionEffectType.SPEED);
+        refreshVisualName(p, null);
     }
 
     public void equip(Player p, String titleId) {
@@ -240,19 +248,22 @@ public class BuffManager {
         }
 
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        // Nếu người chơi có OP thì tự mở khóa nội bộ để đảm bảo trang bị được mọi danh hiệu
         if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
             unlock(p, def.id());
         }
 
+        // Ghi đè danh hiệu mới vào PlayerData và lưu dữ liệu ngay
         setEquippedId(d, def.id());
+        savePlayerData(p, d);
+
+        // Áp dụng lại chỉ số và cập nhật ngay tên hiển thị mới
         applyStats(p);
 
         double redPct = getDamageReductionPercent(p);
         double hpShown = getHpForTitle(def.id()) + (Math.max(0, getCurrentStars(d)) * 2.0);
 
         p.sendMessage(PREFIX + color(
-                "&aĐã gắn danh hiệu " + def.baseTag() + " &acạnh tên &7(&bGiảm " + df.format(redPct)
+                "&aĐã chuyển sang danh hiệu " + def.baseTag() + " &7(&bGiảm " + df.format(redPct)
                         + "% sát thương &8| &a+" + df.format(hpShown) + " HP &8| &7+0% Sát thương&7)"
         ));
     }
@@ -260,8 +271,9 @@ public class BuffManager {
     public void unequip(Player p) {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         setEquippedId(d, "");
+        savePlayerData(p, d);
         clearBuffs(p);
-        p.sendMessage(PREFIX + color("&7Đã gỡ danh hiệu và đặt lại chỉ số về mặc định."));
+        p.sendMessage(PREFIX + color("&7Đã gỡ danh hiệu và đặt lại tên & chỉ số về mặc định."));
     }
 
     public void unlock(Player p, String titleId) {
@@ -291,6 +303,7 @@ public class BuffManager {
         }
 
         setCurrentStars(d, cur + 1);
+        savePlayerData(p, d);
         applyStats(p);
         p.sendMessage(PREFIX + color("&aĐã nâng cấp danh hiệu lên &e" + (cur + 1) + "/3★&a! Giảm &b"
                 + df.format(getDamageReductionPercent(p)) + "% &asát thương."));
@@ -339,6 +352,51 @@ public class BuffManager {
         return 0;
     }
 
+    /**
+     * Cập nhật ngay danh hiệu hiển thị cạnh tên trên chat và tablist khi đổi danh hiệu.
+     */
+    private void refreshVisualName(Player p, TitleDef def) {
+        if (p == null) {
+            return;
+        }
+        if (def == null) {
+            p.setDisplayName(p.getName());
+            p.setPlayerListName(p.getName());
+            return;
+        }
+        String formatted = color(def.baseTag() + " &f" + p.getName());
+        p.setDisplayName(formatted);
+        p.setPlayerListName(formatted);
+    }
+
+    private void savePlayerData(Player p, PlayerData d) {
+        if (p == null || d == null) {
+            return;
+        }
+        Object dm = plugin.getDataManager();
+        if (dm == null) {
+            return;
+        }
+        for (Method m : dm.getClass().getMethods()) {
+            try {
+                if (m.getName().toLowerCase().contains("save") && m.getParameterCount() == 1) {
+                    Class<?> param = m.getParameterTypes()[0];
+                    if (param.isAssignableFrom(Player.class)) {
+                        m.invoke(dm, p);
+                        return;
+                    } else if (param.isAssignableFrom(java.util.UUID.class)) {
+                        m.invoke(dm, p.getUniqueId());
+                        return;
+                    } else if (param.isAssignableFrom(PlayerData.class)) {
+                        m.invoke(dm, d);
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     private double getHpForTitle(String id) {
         return switch (id.toLowerCase()) {
             case "vip" -> 14.0;
@@ -373,9 +431,22 @@ public class BuffManager {
 
     private String getEquippedId(PlayerData d) {
         if (d == null) return "";
-        for (String method : new String[]{"getEquippedTitle", "getActiveTitle", "getTitle"}) {
+        for (String method : new String[]{
+                "getEquippedTitle", "getActiveTitle", "getCurrentTitle", "getSelectedTitle", "getTitle", "getEquipped"
+        }) {
             try {
                 Object res = d.getClass().getMethod(method).invoke(d);
+                if (res != null) return res.toString();
+            } catch (Exception ignored) {
+            }
+        }
+        for (String fieldName : new String[]{
+                "equippedTitle", "activeTitle", "currentTitle", "selectedTitle", "title", "equipped"
+        }) {
+            try {
+                Field f = d.getClass().getDeclaredField(fieldName);
+                f.setAccessible(true);
+                Object res = f.get(d);
                 if (res != null) return res.toString();
             } catch (Exception ignored) {
             }
@@ -385,9 +456,22 @@ public class BuffManager {
 
     private void setEquippedId(PlayerData d, String val) {
         if (d == null) return;
-        for (String method : new String[]{"setEquippedTitle", "setActiveTitle", "setTitle"}) {
+        for (String method : new String[]{
+                "setEquippedTitle", "setActiveTitle", "setCurrentTitle", "setSelectedTitle", "setTitle", "setEquipped"
+        }) {
             try {
                 d.getClass().getMethod(method, String.class).invoke(d, val);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        for (String fieldName : new String[]{
+                "equippedTitle", "activeTitle", "currentTitle", "selectedTitle", "title", "equipped"
+        }) {
+            try {
+                Field f = d.getClass().getDeclaredField(fieldName);
+                f.setAccessible(true);
+                f.set(d, val);
                 return;
             } catch (Exception ignored) {
             }
