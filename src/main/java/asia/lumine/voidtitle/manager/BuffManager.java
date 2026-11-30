@@ -84,17 +84,51 @@ public class BuffManager {
         return Math.max(0.2, incomingDamage * (1.0 - (pct / 100.0)));
     }
 
+    public boolean hasRankAccess(Player p, String titleId) {
+        if (p == null || titleId == null || titleId.isEmpty()) return false;
+        String id = titleId.toLowerCase();
+
+        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
+            return true;
+        }
+        if (p.hasPermission("voidtitle." + id)
+                || p.hasPermission("title." + id)
+                || p.hasPermission("group." + id)
+                || p.hasPermission("rank." + id)) {
+            return true;
+        }
+
+        try {
+            RegisteredServiceProvider<LuckPerms> provider = Bukkit.getServicesManager().getRegistration(LuckPerms.class);
+            if (provider != null) {
+                LuckPerms lp = provider.getProvider();
+                User user = lp.getUserManager().getUser(p.getUniqueId());
+                if (user != null) {
+                    if (id.equalsIgnoreCase(user.getPrimaryGroup())) {
+                        return true;
+                    }
+                    boolean hasGroupNode = user.getNodes(NodeType.INHERITANCE).stream()
+                            .anyMatch(n -> n.getGroupName().equalsIgnoreCase(id));
+                    if (hasGroupNode) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        return false;
+    }
+
     public boolean canEquipTitle(Player p, String titleId) {
         if (p == null || titleId == null || titleId.isEmpty()) return false;
-        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
-            return plugin.getTitleRegistry().get(titleId) != null;
-        }
+        if (plugin.getTitleRegistry().get(titleId) == null) return false;
+        if (hasRankAccess(p, titleId)) return true;
         return hasUnlockedTitle(p, titleId);
     }
 
     public boolean hasUnlockedTitle(Player p, String titleId) {
         if (p == null || titleId == null || titleId.isEmpty()) return false;
-        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) return true;
+        if (hasRankAccess(p, titleId)) return true;
+
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d == null) return false;
 
@@ -126,7 +160,7 @@ public class BuffManager {
 
     public boolean hasTitle(Player p, String titleId) {
         if (p == null || titleId == null) return false;
-        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) return true;
+        if (hasRankAccess(p, titleId)) return true;
         return titleId.equalsIgnoreCase(resolveEquippedId(p)) || hasUnlockedTitle(p, titleId);
     }
 
@@ -218,7 +252,12 @@ public class BuffManager {
         }
 
         String newId = def.id().toLowerCase();
-        if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) {
+        if (!hasRankAccess(p, newId) && !hasUnlockedTitle(p, newId)) {
+            p.sendMessage(PREFIX + color("&cBạn chưa sở hữu danh hiệu " + def.baseTag() + "&c!"));
+            return;
+        }
+
+        if (hasRankAccess(p, newId)) {
             unlock(p, newId);
         }
 
@@ -332,6 +371,14 @@ public class BuffManager {
         if (p == null) return;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d == null) return;
+
+        if (hasRankAccess(p, "vip")) unlock(p, "vip");
+        if (hasRankAccess(p, "mvp")) unlock(p, "mvp");
+        if (hasRankAccess(p, "legendary")) unlock(p, "legendary");
+        if (hasRankAccess(p, "god")) unlock(p, "god");
+        if (hasRankAccess(p, "celestial")) unlock(p, "celestial");
+        if (hasRankAccess(p, "cosmic")) unlock(p, "cosmic");
+        if (hasRankAccess(p, "void")) unlock(p, "void");
 
         if (d.getKills() >= 10) unlock(p, "hunter");
         if (d.getKills() >= 50) unlock(p, "slayer");
