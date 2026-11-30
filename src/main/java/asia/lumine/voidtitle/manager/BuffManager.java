@@ -15,7 +15,10 @@ import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.text.DecimalFormat;
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -70,7 +73,7 @@ public class BuffManager {
         };
 
         PlayerData d = plugin.getDataManager().getData(victim.getUniqueId());
-        int stars = d == null ? 0 : Math.max(0, d.getStars());
+        int stars = getStarFor(d, equipped);
         return Math.min(88.0, baseReduction + (stars * 1.0));
     }
 
@@ -94,10 +97,15 @@ public class BuffManager {
         if (p.isOp() || p.hasPermission("voidtitle.admin") || p.hasPermission("title.admin")) return true;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d == null) return false;
-        for (String unlocked : d.getUnlockedTitles()) {
-            if (unlocked != null && titleId.equalsIgnoreCase(unlocked)) return true;
+
+        Collection<String> owned = getOwnedCollection(d);
+        if (owned != null) {
+            for (String s : owned) {
+                if (s != null && titleId.equalsIgnoreCase(s)) return true;
+            }
         }
-        return false;
+        Map<String, Integer> starsMap = d.getStars();
+        return starsMap != null && (starsMap.containsKey(titleId) || starsMap.containsKey(titleId.toLowerCase()));
     }
 
     public double getBonusDamage(Player attacker) {
@@ -152,10 +160,9 @@ public class BuffManager {
         }
 
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        int stars = d == null ? 0 : Math.max(0, d.getStars());
+        int stars = getStarFor(d, equipped);
         double newMaxHp = 20.0 + getHpForTitle(equipped) + (stars * 2.0);
 
-        // Chỉ cập nhật MAX_HEALTH nếu giá trị khác hiện tại, tuyệt đối không hồi đầy máu hiện tại của người chơi
         if (maxHpAttr != null && Math.abs(maxHpAttr.getBaseValue() - newMaxHp) > 0.01) {
             maxHpAttr.setBaseValue(newMaxHp);
             if (p.getHealth() > newMaxHp) p.setHealth(newMaxHp);
@@ -219,14 +226,14 @@ public class BuffManager {
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d != null) {
             d.setActiveTitle(newId);
-            plugin.getDataManager().save(p.getUniqueId());
+            saveDataSafe(p, d);
         }
 
         applyStats(p);
         syncLuckPermsSuffix(p, def);
 
         double redPct = getDamageReductionPercent(p);
-        int stars = d == null ? 0 : Math.max(0, d.getStars());
+        int stars = getStarFor(d, newId);
         double hpShown = getHpForTitle(newId) + (stars * 2.0);
 
         p.sendMessage(PREFIX + color(
@@ -239,7 +246,7 @@ public class BuffManager {
         if (p == null) return;
         clearBuffs(p);
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (d != null) plugin.getDataManager().save(p.getUniqueId());
+        if (d != null) saveDataSafe(p, d);
         p.sendMessage(PREFIX + color("&7Đã gỡ danh hiệu và đặt lại tên & chỉ số về mặc định."));
     }
 
@@ -268,7 +275,16 @@ public class BuffManager {
         TitleDef def = plugin.getTitleRegistry().get(titleId);
         if (def == null) return;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        if (d != null) d.unlockTitle(def.id());
+        if (d == null) return;
+
+        Collection<String> owned = getOwnedCollection(d);
+        if (owned != null && !owned.contains(def.id())) {
+            owned.add(def.id());
+        }
+        Map<String, Integer> starsMap = d.getStars();
+        if (starsMap != null) {
+            starsMap.putIfAbsent(def.id(), 0);
+        }
     }
 
     public void upgradeActiveTitle(Player p) {
@@ -281,14 +297,17 @@ public class BuffManager {
 
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d == null) return;
-        int cur = Math.max(0, d.getStars());
+        int cur = getStarFor(d, equipped);
         if (cur >= 3) {
             p.sendMessage(PREFIX + color("&eDanh hiệu này đã đạt tối đa ★★★."));
             return;
         }
 
-        d.setStars(cur + 1);
-        plugin.getDataManager().save(p.getUniqueId());
+        Map<String, Integer> starsMap = d.getStars();
+        if (starsMap != null) {
+            starsMap.put(equipped, cur + 1);
+        }
+        saveDataSafe(p, d);
         applyStats(p);
         p.sendMessage(PREFIX + color("&aĐã nâng cấp danh hiệu lên &e" + (cur + 1) + "/3★&a! Giảm &b"
                 + df.format(getDamageReductionPercent(p)) + "% &asát thương."));
@@ -309,7 +328,6 @@ public class BuffManager {
         equip(p, "runeforged");
     }
 
-    // Không gọi lại applyStats hoặc hồi máu khi đào block / kiểm tra quest
     public void checkQuests(Player p) {
         if (p == null) return;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
@@ -328,7 +346,61 @@ public class BuffManager {
     public int getOwnedCount(Player p) {
         if (p == null) return 0;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        return d == null ? 0 : d.getUnlockedTitles().size();
+        if (d == null) return 0;
+        Collection<String> owned = getOwnedCollection(d);
+        if (owned != null) return owned.size();
+        Map<String, Integer> starsMap = d.getStars();
+        return starsMap == null ? 0 : starsMap.size();
+    }
+
+    private int getStarFor(PlayerData d, String titleId) {
+        if (d == null || titleId == null) return 0;
+        Map<String, Integer> map = d.getStars();
+        if (map == null) return 0;
+        Integer val = map.get(titleId);
+        if (val == null) val = map.get(titleId.toLowerCase());
+        return val == null ? 0 : Math.max(0, val);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Collection<String> getOwnedCollection(PlayerData d) {
+        if (d == null) return null;
+        for (Field f : d.getClass().getDeclaredFields()) {
+            if (Collection.class.isAssignableFrom(f.getType())) {
+                try {
+                    f.setAccessible(true);
+                    Object obj = f.get(d);
+                    if (obj instanceof Collection<?> c) {
+                        return (Collection<String>) c;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    private void saveDataSafe(Player p, PlayerData d) {
+        Object dm = plugin.getDataManager();
+        if (dm == null) return;
+        for (Method m : dm.getClass().getMethods()) {
+            try {
+                if (m.getName().toLowerCase().contains("save") && m.getParameterCount() == 1) {
+                    Class<?> pt = m.getParameterTypes()[0];
+                    if (pt.isAssignableFrom(Player.class)) {
+                        m.invoke(dm, p);
+                        return;
+                    } else if (pt.isAssignableFrom(PlayerData.class)) {
+                        m.invoke(dm, d);
+                        return;
+                    } else if (pt.isAssignableFrom(UUID.class)) {
+                        m.invoke(dm, p.getUniqueId());
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private String resolveEquippedId(Player p) {
