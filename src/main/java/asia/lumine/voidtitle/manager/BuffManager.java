@@ -69,7 +69,7 @@ public class BuffManager {
 
             case "brawler" -> 50.0;
             case "wardenbane" -> 58.0;
-            case "meteorlord" -> 62.0;
+            case "meteorlord", "meteor_85" -> 62.0;
             case "unyielding" -> 70.0;
             case "titan" -> 68.0;
             case "sovereign" -> 70.0;
@@ -423,6 +423,8 @@ public class BuffManager {
             unlock(p, currentRank);
         }
 
+        int beforeSize = owned == null ? 0 : owned.size();
+
         if (d.getKills() >= 10) unlock(p, "hunter");
         if (d.getKills() >= 50) unlock(p, "slayer");
         if (d.getKills() >= 150) unlock(p, "executioner");
@@ -430,7 +432,16 @@ public class BuffManager {
         if (d.getBlocks() >= 2500) unlock(p, "excavator");
         if (d.getBlocks() >= 10000) unlock(p, "worldbreaker");
         if (d.getMeteors() >= 25) unlock(p, "starcaller");
+        if (d.getMeteors() >= 85) {
+            unlock(p, "meteorlord");
+            unlock(p, "meteor_85");
+        }
         if (d.getTotems() >= 10) unlock(p, "unyielding");
+
+        int afterSize = owned == null ? 0 : owned.size();
+        if (afterSize > beforeSize) {
+            saveDataSafe(p, d);
+        }
     }
 
     public int getOwnedCount(Player p) {
@@ -530,7 +541,7 @@ public class BuffManager {
 
             case "brawler" -> 24.0;
             case "wardenbane" -> 36.0;
-            case "meteorlord" -> 46.0;
+            case "meteorlord", "meteor_85" -> 46.0;
             case "unyielding" -> 44.0;
             case "titan" -> 56.0;
             case "sovereign" -> 60.0;
