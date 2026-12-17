@@ -87,7 +87,7 @@ public class TitleGuiManager {
 
         // Vẽ toàn bộ danh hiệu thuộc trang hiện tại từ TitleRegistry
         for (TitleDef def : plugin.getTitleRegistry().all()) {
-            if (def.page() == safePage && def.slot() >= 0 && def.slot() < 54) {
+            if (def.page() == safePage && def.slot() >= 0 && def.slot() < 54 && def.slot() != 31) {
                 inv.setItem(def.slot(), buildIcon(p, d, def, kills, blocks, meteors, totems, shards, shardsReq));
             }
         }
@@ -110,11 +110,11 @@ public class TitleGuiManager {
             default -> "&#FFE066ʀᴀɴᴋ & ɢɪᴀ";
         };
         String pageDesc = switch (safePage) {
-            case 2 -> "Chuỗi 9 Đào Block & 7 Totem";
-            case 3 -> "Chuỗi 10 Hạ gục người chơi (PvP)";
-            case 4 -> "Chuỗi 14 Đào Lõi Thiên Thạch (15 → 10.000)";
+            case 2 -> "Chuỗi cày Block & Totem";
+            case 3 -> "Chuỗi Hạ gục người chơi (PvP)";
+            case 4 -> "Chuỗi Đào Lõi Thiên Thạch";
             case 5 -> "Danh hiệu Đặc Biệt & Cổ Ngữ Bí Mật";
-            case 6 -> "Đỉnh cao sức mạnh của Void BoxPvP";
+            case 6 -> "Tối Thượng & 2 Danh Hiệu VIP Đỉnh Cao";
             default -> "Danh hiệu theo Rank (vĩnh viễn & tạm)";
         };
 
@@ -388,40 +388,14 @@ public class TitleGuiManager {
                     + " " + buildProgressBar(shards, shardsReq, 10, "&#D980FA", "&8"));
             return;
         }
-        if ("nocturne_emperor".equals(normId)
-                || "eclipse_monarch".equals(normId)
-                || "astral_overlord".equals(normId)
-                || "void_emperor".equals(normId)) {
-            String path = switch (normId) {
-                case "nocturne_emperor" -> "ultimate-quests.nocturne-emperor.";
-                case "eclipse_monarch" -> "ultimate-quests.eclipse-monarch.";
-                case "astral_overlord" -> "ultimate-quests.astral-overlord.";
-                default -> "ultimate-quests.void-emperor.";
-            };
-            int defT = switch (normId) {
-                case "nocturne_emperor" -> 120;
-                case "eclipse_monarch" -> 250;
-                case "astral_overlord" -> 500;
-                default -> 1000;
-            };
-            int defB = switch (normId) {
-                case "nocturne_emperor" -> 200000;
-                case "eclipse_monarch" -> 450000;
-                case "astral_overlord" -> 1000000;
-                default -> 2000000;
-            };
-            int defM = switch (normId) {
-                case "nocturne_emperor" -> 500;
-                case "eclipse_monarch" -> 1500;
-                case "astral_overlord" -> 3500;
-                default -> 7500;
-            };
-            int defK = switch (normId) {
-                case "nocturne_emperor" -> 600;
-                case "eclipse_monarch" -> 1500;
-                case "astral_overlord" -> 3000;
-                default -> 6000;
-            };
+        if ("void_sovereign".equals(normId) || "omnipotent_void".equals(normId)) {
+            String path = "void_sovereign".equals(normId)
+                    ? "ultimate-quests.void-sovereign."
+                    : "ultimate-quests.omnipotent-void.";
+            int defT = "void_sovereign".equals(normId) ? 300 : 500;
+            int defB = "void_sovereign".equals(normId) ? 450000 : 800000;
+            int defM = "void_sovereign".equals(normId) ? 2000 : 3500;
+            int defK = "void_sovereign".equals(normId) ? 1500 : 2500;
 
             int reqT = plugin.getConfig().getInt(path + "totems", defT);
             int reqB = plugin.getConfig().getInt(path + "blocks", defB);
@@ -437,8 +411,8 @@ public class TitleGuiManager {
             lore.add("  &7▪ Kill: &#FF7675" + nf.format(kills) + "&8/&7" + nf.format(reqK)
                     + " " + buildProgressBar(kills, reqK, 8, "&#FF7675", "&8"));
 
-            if (plugin.getConfig().getBoolean(path + "require-set-xv", "astral_overlord".equals(normId) || "void_emperor".equals(normId))) {
-                lore.add("  &7▪ Set 15 (XV): " + (plugin.getBuffManager().hasSetXV(p) ? "&#55EFC4✔ Đã có" : "&#FF7675✖ Chưa có"));
+            if (plugin.getConfig().getBoolean(path + "require-set-14", true)) {
+                lore.add("  &7▪ Set 14: " + (plugin.getBuffManager().hasSetXV(p) ? "&#55EFC4✔ Đã có" : "&#FF7675✖ Chưa có"));
             }
             return;
         }
