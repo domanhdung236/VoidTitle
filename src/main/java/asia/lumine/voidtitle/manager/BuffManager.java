@@ -220,6 +220,12 @@ public class BuffManager {
         return baseHp + (star * hpPerStar);
     }
 
+    public double getMasteryHp(Player p) {
+        if (p == null) return 0.0;
+        int owned = getOwnedCount(p);
+        return owned * 0.5;
+    }
+
     public double getDamageReductionPercent(Player p) {
         double maxDr = plugin.getConfig().getDouble("settings.max-dr-percent", 88.0);
         if (p == null) return 0.0;
@@ -237,6 +243,141 @@ public class BuffManager {
     public boolean hasSpeed(String titleId) {
         TitleMeta meta = CATALOG.get(normalizeId(titleId));
         return meta != null && meta.speed();
+    }
+
+    public String getPlayerTag(Player p, String titleId) {
+        String norm = normalizeId(titleId);
+        if (norm.isEmpty()) return "";
+        TitleMeta meta = CATALOG.get(norm);
+        if (meta != null && meta.tag() != null) return colorHex(meta.tag());
+        TitleDef def = plugin.getTitleRegistry().get(norm);
+        return (def != null && def.baseTag() != null) ? colorHex(def.baseTag()) : "";
+    }
+
+    public void unlock(Player p, String titleId) {
+        if (p == null || titleId == null) return;
+        String norm = normalizeId(titleId);
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        if (d == null) return;
+        try {
+            Object ownedObj = d.getClass().getMethod("getOwnedTitles").invoke(d);
+            if (ownedObj instanceof Collection<?> col) {
+                @SuppressWarnings("unchecked")
+                Collection<String> mutable = (Collection<String>) col;
+                if (!mutable.contains(norm)) {
+                    mutable.add(norm);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public void equip(Player p, String titleId) {
+        if (p == null) return;
+        String norm = normalizeId(titleId);
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        if (d != null) {
+            try {
+                Method setActive = d.getClass().getMethod("setActiveTitle", String.class);
+                setActive.invoke(d, norm);
+            } catch (Exception ignored) {
+            }
+        }
+        applyBuffs(p);
+    }
+
+    public void unequip(Player p) {
+        if (p == null) return;
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        if (d != null) {
+            try {
+                Method setActive = d.getClass().getMethod("setActiveTitle", String.class);
+                setActive.invoke(d, "");
+            } catch (Exception ignored) {
+            }
+        }
+        clearBuffs(p);
+    }
+
+    public void upgradeActiveTitle(Player p) {
+        if (p == null) return;
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        String activeId = normalizeId(getActiveTitle(d));
+        String prefix = colorHex(plugin.getConfig().getString("messages.prefix", "&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &7"));
+        if (activeId.isEmpty()) {
+            p.sendMessage(prefix + colorHex("&cBạn chưa trang bị danh hiệu nào để nâng sao!"));
+            return;
+        }
+        int maxStar = plugin.getConfig().getInt("star-upgrade.max-star", 3);
+        int curStar = getStar(p, activeId);
+        if (curStar >= maxStar) {
+            p.sendMessage(prefix + colorHex("&eDanh hiệu hiện tại đã đạt cấp sao tối đa (&6" + maxStar + "★&e)!"));
+            return;
+        }
+        int nextStar = curStar + 1;
+        setStar(d, activeId, nextStar);
+        applyBuffs(p);
+        p.sendMessage(prefix + colorHex("&aĐã nâng cấp danh hiệu lên &6" + nextStar + "★ &a!"));
+    }
+
+    public void craftSecretTitle(Player p) {
+        if (p == null) return;
+        PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
+        String prefix = colorHex(plugin.getConfig().getString("messages.prefix", "&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &7"));
+        int req = Math.max(1, plugin.getConfig().getInt("crafting.shards-required", 120));
+        int curShards = d != null ? d.getShards() : 0;
+        if (hasTitle(p, "runeforged")) {
+            p.sendMessage(prefix + colorHex("&eBạn đã sở hữu danh hiệu &d◈ ᴄᴏ ɴɢᴜ ◈ &erồi!"));
+            return;
+        }
+        if (curShards < req) {
+            p.sendMessage(prefix + colorHex("&cBạn cần &d" + req + " Mảnh Cổ Ngữ &cđể chế tạo (hiện có: &f" + curShards + "&c)!"));
+            return;
+        }
+        try {
+            Method setShards = d.getClass().getMethod("setShards", int.class);
+            setShards.invoke(d, Math.max(0, curShards - req));
+        } catch (Exception ignored) {
+        }
+        unlock(p, "runeforged");
+        equip(p, "runeforged");
+        p.sendMessage(prefix + colorHex("&aChế tạo thành công danh hiệu bí mật &#8E44AD&l◈ ᴄᴏ &#D980FA&lɴ&#F368E0ɢᴜ ◈ &a!"));
+    }
+
+    public void resetAllOnline() {
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            resetPlayerOnline(online.getUniqueId());
+        }
+    }
+
+    public void resetPlayerOnline(UUID uuid) {
+        if (uuid == null) return;
+        PlayerData d = plugin.getDataManager().getData(uuid);
+        if (d != null) {
+            try {
+                Method setActive = d.getClass().getMethod("setActiveTitle", String.class);
+                setActive.invoke(d, "");
+            } catch (Exception ignored) {
+            }
+            try {
+                Object ownedObj = d.getClass().getMethod("getOwnedTitles").invoke(d);
+                if (ownedObj instanceof Collection<?> col) {
+                    col.clear();
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                Object starsObj = d.getClass().getMethod("getStars").invoke(d);
+                if (starsObj instanceof Map<?, ?> map) {
+                    map.clear();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        Player p = Bukkit.getPlayer(uuid);
+        if (p != null) {
+            clearBuffs(p);
+        }
     }
 
     public boolean hasSetXV(Player p) {
@@ -341,22 +482,16 @@ public class BuffManager {
     }
 
     private void grantTitle(Player p, PlayerData d, TitleMeta meta) {
-        try {
-            Object ownedObj = d.getClass().getMethod("getOwnedTitles").invoke(d);
-            if (ownedObj instanceof Collection<?> col) {
-                @SuppressWarnings("unchecked")
-                Collection<String> mutable = (Collection<String>) col;
-                if (!mutable.contains(meta.id())) {
-                    mutable.add(meta.id());
-                }
-            }
-        } catch (Exception ignored) {
-        }
+        unlock(p, meta.id());
         String prefix = colorHex(plugin.getConfig().getString("messages.prefix", "&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &7"));
         p.sendMessage(prefix + colorHex("&aĐã mở khóa danh hiệu " + meta.tag() + " &a!"));
         if (plugin.getConfig().getBoolean("settings.broadcast-unlock", true)) {
             Bukkit.broadcastMessage(prefix + colorHex("&f" + p.getName() + " &7vừa mở khóa danh hiệu " + meta.tag() + "&7!"));
         }
+    }
+
+    public void applyBuffs(Player p, String titleId) {
+        equip(p, titleId);
     }
 
     public void applyBuffs(Player p) {
@@ -380,7 +515,7 @@ public class BuffManager {
         }
     }
 
-    public void removeBuffs(Player p) {
+    public void clearBuffs(Player p) {
         if (p == null) return;
         AttributeInstance maxHpAttr = p.getAttribute(Attribute.MAX_HEALTH);
         if (maxHpAttr != null) {
@@ -390,6 +525,10 @@ public class BuffManager {
             }
         }
         p.removePotionEffect(PotionEffectType.SPEED);
+    }
+
+    public void removeBuffs(Player p) {
+        clearBuffs(p);
     }
 
     private String getActiveTitle(PlayerData d) {
@@ -419,5 +558,18 @@ public class BuffManager {
         } catch (Exception ignored) {
         }
         return 0;
+    }
+
+    private void setStar(PlayerData d, String titleId, int star) {
+        if (d == null || titleId == null) return;
+        try {
+            Object val = d.getClass().getMethod("getStars").invoke(d);
+            if (val instanceof Map<?, ?> map) {
+                @SuppressWarnings("unchecked")
+                Map<String, Integer> mutable = (Map<String, Integer>) map;
+                mutable.put(normalizeId(titleId), star);
+            }
+        } catch (Exception ignored) {
+        }
     }
 }
