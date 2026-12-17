@@ -86,15 +86,15 @@ public class TitleRegistry {
         reg("runeforged",     "&#6C3483&l『 &#D980FA&l◈ ᴄᴏ &#F368E0&lɴɢᴜ ◈ &#6C3483&l』",     "&#8E44AD&l◈ ᴄᴏ &#D980FA&lɴ&#F368E0&lɢᴜ ◈",     5, 31, Material.ECHO_SHARD,       0.0, 88, "", "&dBí mật",      "Chế tạo bằng 120 Mảnh Cổ Ngữ","", "Giảm 72% ST + Tốc độ I");
 
         // =========================================================================
-        // TRANG 6: TỐI THƯỢNG + 2 DANH HIỆU MẠNH NHẤT & KHÓ LẤY NHẤT
+        // TRANG 6: TỐI THƯỢNG + 2 DANH HIỆU VIP (ĐÃ GIẢM MỐC CHO SET 14)
         // =========================================================================
-        reg("nocturne_emperor", "&#4A148C&l『 &#9B59B6&l♛ ᴅᴀ &#E056FD&lᴅᴇ &#4A148C&l』",             "&#9B59B6&l♛ ᴅᴀ &#E056FD&lᴅᴇ",                   6, 19, Material.CHORUS_FRUIT, 0.0, 115, "", "&5Huyền bí",    "120 Totem | 200k Block",   "500 Lõi | 600 Kill",        "Giảm 82% ST + Tốc độ I");
-        reg("eclipse_monarch",  "&#922B21&l『 &#FF5252&l✦ ɴʜᴀᴛ &#FFB142&lᴛʜᴜᴄ ✦ &#922B21&l』",       "&#FF5252&l✦ ɴʜᴀᴛ &#FFB142&lᴛʜᴜᴄ ✦",             6, 20, Material.NETHER_STAR,  0.0, 140, "", "&dTối thượng",  "250 Totem | 450k Block",   "1.500 Lõi | 1.500 Kill",    "Giảm 85% ST + Tốc độ I");
-        reg("void_singularity", "&#2C0E37&l『 &#8E44AD&l❖ ᴋʏ &#E056FD&lᴅɪ &#FFD32A&lᴅɪᴇᴍ ❖ &#2C0E37&l』", "&#9B59B6&l❖ ᴋʏ &#E056FD&lᴅɪ &#FFD32A&lᴅɪᴇᴍ ❖",  6, 21, Material.END_CRYSTAL,  0.0, 160, "", "&4Độc quyền",   "Danh hiệu Huyền Thoại / Admin", "",                       "Giảm 86% ST + Tốc độ I");
+        reg("nocturne_emperor", "&#4A148C&l『 &#9B59B6&l♛ ᴅᴀ &#E056FD&lᴅᴇ &#4A148C&l』",             "&#9B59B6&l♛ ᴅᴀ &#E056FD&lᴅᴇ",                   6, 19, Material.CHORUS_FRUIT, 0.0, 115, "", "&5Huyền bí",    "120 Totem | 200k Block",  "500 Lõi | 600 Kill",        "Giảm 82% ST + Tốc độ I");
+        reg("eclipse_monarch",  "&#922B21&l『 &#FF5252&l✦ ɴʜᴀᴛ &#FFB142&lᴛʜᴜᴄ ✦ &#922B21&l』",       "&#FF5252&l✦ ɴʜᴀᴛ &#FFB142&lᴛʜᴜᴄ ✦",             6, 20, Material.NETHER_STAR,  0.0, 140, "", "&dTối thượng",  "250 Totem | 450k Block",  "1.500 Lõi | 1.500 Kill",    "Giảm 85% ST + Tốc độ I");
+        reg("void_singularity", "&#2C0E37&l『 &#8E44AD&l❖ ᴋʏ &#E056FD&lᴅɪ &#FFD32A&lᴅɪᴇᴍ ❖ &#2C0E37&l』", "&#9B59B6&l❖ ᴋʏ &#E056FD&lᴅɪ &#FFD32A&lᴅɪᴇᴍ ❖",  6, 21, Material.END_CRYSTAL,  0.0, 160, "", "&4Độc quyền",   "Danh hiệu Huyền Thoại / Admin", "",                      "Giảm 86% ST + Tốc độ I");
 
-        // [MỚI] 2 DANH HIỆU MẠNH NHẤT & KHÓ LẤY NHẤT TRÊN VOID BOXPVP
-        reg("astral_overlord",  "&#1B263B&l『 &#48DBFB&l✦ ᴄʜᴜᴀ &#E056FD&lᴛɪɴʜ &#FFE066&lᴋʜᴏɴɢ ✦ &#1B263B&l』", "&#48DBFB&l✦ ᴄʜᴜᴀ &#E056FD&lᴛɪɴʜ &#FFE066&lᴋʜᴏɴɢ", 6, 23, Material.BEACON,       0.0, 185, "", "&4Cực hiếm",   "500 Totem | 1M Block",     "3.500 Lõi | 3.000 Kill",    "Giảm 87% ST + Tốc độ I + Yêu cầu Set XV");
-        reg("void_emperor",     "&#2C0E37&l『 &#E056FD&l👑 ʜᴏᴀɴɢ &#FFD32A&lᴅᴇ &#FF5252&lʜᴜ ᴋʜᴏɴɢ 👑 &#2C0E37&l』", "&#E056FD&l👑 ʜᴏᴀɴɢ &#FFD32A&lᴅᴇ &#FF5252&lʜᴜ ᴋʜᴏɴɢ", 6, 25, Material.DRAGON_EGG,   0.0, 220, "", "&c&lTỐI ĐỈNH", "1.000 Totem | 2M Block",   "7.500 Lõi | 6.000 Kill",    "Giảm 88% ST (Trần) + Tốc độ I + Yêu cầu Set XV");
+        // 2 DANH HIỆU VIP KHÓ CÀY & KHÓ KIẾM NHẤT (MỐC VỪA SỨC SET 14)
+        reg("void_sovereign",   "&#311042&l『 &#E056FD&l♛ ᴄʜᴜᴀ &#FFE066&lᴠᴏɪᴅ &#E056FD&l♛ &#311042&l』", "&#E056FD&l♛ ᴄʜᴜᴀ &#FFE066&lᴠᴏɪᴅ",             6, 23, Material.BEACON,       0.0, 240, "", "&5&lVIP ĐỈNH", "300 Totem | 450k Block",  "2.000 Lõi | 1.500 Kill",    "Giảm 88% ST + Tốc độ I + Set 14");
+        reg("omnipotent_void",  "&#1A0524&l『 &#FF5252&l✦ ᴠᴏ &#FFE066&lɴɢᴀ &#D980FA&lᴠᴏɪᴅ ✦ &#1A0524&l』", "&#FF5252&l✦ ᴠᴏ &#FFE066&lɴɢᴀ &#D980FA&lᴠᴏɪᴅ", 6, 25, Material.DRAGON_EGG,   0.0, 280, "", "&c&lVIP TỐI ĐA","500 Totem | 800k Block",  "3.500 Lõi | 2.500 Kill",    "Giảm 88% ST (Trần) + Tốc độ I + Set 14");
     }
 
     private void reg(String id, String baseTag, String displayName, int page, int slot, Material icon,
