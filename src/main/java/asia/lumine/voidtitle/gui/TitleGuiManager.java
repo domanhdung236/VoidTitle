@@ -292,7 +292,7 @@ public class TitleGuiManager {
         double hpPerStar = plugin.getConfig().getDouble("star-upgrade.hp-per-star", 5.0);
         double drPerStar = plugin.getConfig().getDouble("star-upgrade.dr-per-star", 1.5);
         double maxDr = plugin.getConfig().getDouble("settings.max-dr-percent", 88.0);
-        double baseHp = tMeta != null ? tMeta.hp() : def.hp();
+        double baseHp = tMeta != null ? tMeta.hp() : 12.0;
         double baseDr = tMeta != null ? tMeta.dr() : 40.0;
         double hp = baseHp + (star * hpPerStar);
         double red = Math.min(maxDr, baseDr + (star * drPerStar));
