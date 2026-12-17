@@ -1,5 +1,4 @@
 package asia.lumine.voidtitle.manager;
-
 import asia.lumine.voidtitle.VoidTitlePlugin;
 import asia.lumine.voidtitle.model.PlayerData;
 import asia.lumine.voidtitle.model.TitleDef;
@@ -222,8 +221,7 @@ public class BuffManager {
 
     public double getMasteryHp(Player p) {
         if (p == null) return 0.0;
-        int owned = getOwnedCount(p);
-        return owned * 0.5;
+        return getOwnedCount(p) * 0.5;
     }
 
     public double getDamageReductionPercent(Player p) {
