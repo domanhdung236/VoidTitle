@@ -9,37 +9,88 @@ public class TitleRegistry {
     private final Map<String, TitleDef> titles = new LinkedHashMap<>();
 
     public TitleRegistry() {
-        reg("vip", "&aᴠɪᴘ", "&aVIP", 1, 19, Material.EMERALD, 0.0, 14, "&a20.000đ", "&aVIP", "", "", "Giảm 40% sát thương khi bị đánh + Khởi đầu rank");
-        reg("mvp", "&bᴍᴠᴘ", "&bMVP", 1, 20, Material.DIAMOND, 0.0, 20, "&b50.000đ", "&bMVP", "", "", "Giảm 45% sát thương khi bị đánh + Máu ổn định");
-        reg("legendary", "&6ʟᴇɢᴇɴᴅᴀʀʏ", "&6Huyền Thoại", 1, 21, Material.GOLD_INGOT, 0.0, 28, "&6100.000đ", "&6Huyền Thoại", "", "", "Giảm 50% sát thương khi bị đánh + Chiến binh huyền thoại");
-        reg("god", "&cɢᴏᴅ", "&cThần Thánh", 1, 22, Material.BLAZE_POWDER, 0.0, 36, "&c200.000đ", "&cThần Thánh", "", "", "Giảm 55% sát thương khi bị đánh + Khí chất đấu trường");
-        reg("celestial", "&dᴄᴇʟᴇꜱᴛɪᴀʟ", "&dTinh Vân", 1, 29, Material.AMETHYST_SHARD, 0.0, 44, "&d300.000đ", "&dTinh Vân", "", "", "Giảm 60% sát thương khi bị đánh + Tốc độ 1");
-        reg("cosmic", "&9ᴄᴏꜱᴍɪᴄ", "&9Vũ Trụ", 1, 31, Material.ENDER_PEARL, 0.0, 52, "&9400.000đ", "&9Vũ Trụ", "", "", "Giảm 66% sát thương khi bị đánh + Tốc độ 1");
-        reg("void", "&5ᴠᴏɪᴅ", "&5Hư Không", 1, 33, Material.ECHO_SHARD, 0.0, 64, "&5500.000đ", "&5Hư Không", "", "", "Giảm 72% sát thương khi bị đánh + Hút tim");
+        // =========================================================================
+        // TRANG 1: 7 RANK (Giữ nguyên ID & quyền LuckPerms)
+        // =========================================================================
+        reg("vip",       "&#F6B93B&l『 &#FFE066&lᴠɪᴘ &#F6B93B&l』",                        "&#F6B93B&lᴠ&#FFE066&lɪ&#FFF2B2&lᴘ",                      1, 19, Material.GOLD_INGOT,      0.0, 16, "&a20.000đ",  "&aVIP",         "", "", "Giảm 40% sát thương khi bị đánh + Khởi đầu rank");
+        reg("mvp",       "&#0A7E8C&l『 &#48DBFB&lᴍᴠᴘ &#0A7E8C&l』",                        "&#0A7E8C&lᴍ&#22A6B3&lᴠ&#7ED6DF&lᴘ",                      1, 20, Material.DIAMOND,         0.0, 24, "&b50.000đ",  "&bMVP",         "", "", "Giảm 46% sát thương khi bị đánh + Máu ổn định");
+        reg("legendary", "&#D35400&l『 &#F39C12&lʟᴇɢ&#FFBE76&lᴇɴᴅ &#D35400&l』",          "&#D35400&lʟᴇ&#F39C12&lɢᴇ&#FFBE76&lɴᴅ",                    1, 21, Material.BLAZE_POWDER,    0.0, 34, "&6100.000đ", "&6Huyền Thoại", "", "", "Giảm 52% sát thương khi bị đánh + Chiến binh huyền thoại");
+        reg("god",       "&#B33939&l『 &#EB4D4B&lɢ&#FF7979&lᴏᴅ &#B33939&l』",             "&#B33939&lɢ&#EB4D4B&lᴏ&#FF7979&lᴅ",                      1, 22, Material.NETHERITE_SWORD, 0.0, 44, "&c200.000đ", "&cThần Thánh",  "", "", "Giảm 58% sát thương khi bị đánh + Khí chất đấu trường");
+        reg("celestial", "&#00A8A8&l『 &#00CEC9&lᴄᴇʟᴇ&#81ECEC&lѕᴛɪᴀʟ &#00A8A8&l』",       "&#00A8A8&lᴄᴇʟᴇ&#00CEC9&lѕᴛ&#81ECEC&lɪᴀʟ",                1, 29, Material.BEACON,          0.0, 54, "&d300.000đ", "&dTinh Vân",    "", "", "Giảm 63% sát thương khi bị đánh + Tốc độ I");
+        reg("cosmic",    "&#C0392B&l『 &#E67E22&lᴄᴏ&#FFBE76&lѕᴍɪᴄ &#C0392B&l』",          "&#C0392B&lᴄᴏ&#E67E22&lѕᴍ&#FFBE76&lɪᴄ",                    1, 31, Material.DRAGON_EGG,      0.0, 66, "&9400.000đ", "&9Vũ Trụ",      "", "", "Giảm 69% sát thương khi bị đánh + Tốc độ I");
+        reg("void",      "&#5B2C6F&l『 &#9B59B6&lᴠᴏ&#D980FA&lɪᴅ &#E056FD✦ &#5B2C6F&l』",  "&#6C3483&lᴠ&#9B59B6&lᴏ&#D980FA&lɪ&#E056FD&lᴅ &d✦",      1, 33, Material.DRAGON_HEAD,     0.0, 80, "&5500.000đ", "&5Hư Không",    "", "", "Giảm 75% sát thương khi bị đánh + Tốc độ I");
 
-        reg("hunter", "&eʜᴜɴᴛᴇʀ", "&eThợ Săn", 2, 19, Material.IRON_SWORD, 0.0, 12, "", "&aDễ", "15 Kill", "", "Giảm 40% sát thương khi bị đánh + Tăng HP PvP");
-        reg("slayer", "&cꜱʟᴀʏᴇʀ", "&cĐồ Sát", 2, 20, Material.GOLDEN_SWORD, 0.0, 22, "", "&eTrung bình", "60 Kill", "", "Giảm 46% sát thương khi bị đánh + Hồi 2 tim khi kill");
-        reg("executioner", "&4ᴇxᴇᴄᴜᴛɪᴏɴᴇʀ", "&4Đao Phủ", 2, 21, Material.DIAMOND_SWORD, 0.0, 32, "", "&6Khó", "200 Kill", "", "Giảm 52% sát thương khi bị đánh + Hút tim khi đánh");
-        reg("bloodlust", "&4ʙʟᴏᴏᴅʟᴜꜱᴛ", "&4Khát Máu", 2, 22, Material.NETHERITE_SWORD, 0.0, 42, "", "&cRất khó", "500 Kill", "", "Giảm 60% sát thương khi bị đánh + Hút & hồi tim");
-        reg("duelist", "&dᴅᴜᴇʟɪꜱᴛ", "&dĐấu Sĩ", 2, 23, Material.ENDER_EYE, 0.0, 40, "", "&dKết hợp", "100 Kill", "10 Lõi", "Giảm 58% sát thương khi bị đánh + Cân bằng PvP & Lõi");
+        // =========================================================================
+        // TRANG 2: 9 ĐÀO BLOCK (500 -> 500,000) + 7 TOTEM (5 -> 500)
+        // =========================================================================
+        reg("rookie",         "&#2ED573&l『 &#7BED9F&lᴋʜᴏɪ ɴɢʜɪᴇᴘ &#2ED573&l』",              "&#2ED573&lᴋʜᴏɪ &#7BED9F&lɴɢʜɪᴇᴘ",   2, 10, Material.WOODEN_PICKAXE,        0.0, 8,  "", "&aDễ",         "Đào 500 Block",      "", "Giảm 26% ST + Khởi đầu thợ mỏ");
+        reg("novice_miner",   "&#1E90FF&l『 &#70A1FF&lᴛʜᴏ ᴍᴏ &#1E90FF&l』",                   "&#1E90FF&lᴛʜᴏ &#70A1FF&lᴍᴏ",        2, 11, Material.STONE_PICKAXE,         0.0, 12, "", "&aDễ",         "Đào 2.000 Block",    "", "Giảm 32% ST + Đào mỏ chuyên cần");
+        reg("digger",         "&#00B894&l『 &#55EFC4&l⛏ ᴅᴀᴏ ᴠᴀɴɢ &#00B894&l』",               "&#00B894&l⛏ ᴅᴀᴏ &#55EFC4&lᴠᴀɴɢ",    2, 12, Material.GOLDEN_PICKAXE,        0.0, 18, "", "&aDễ",         "Đào 5.000 Block",    "", "Giảm 38% ST + Đào vàng nhanh tay");
+        reg("excavator",      "&#0984E3&l『 &#74B9FF&l⛏ ᴘʜᴀ ɴᴜɪ &#0984E3&l』",                "&#0984E3&l⛏ ᴘʜᴀ &#74B9FF&lɴᴜɪ",     2, 13, Material.IRON_PICKAXE,          0.0, 26, "", "&eTrung bình", "Đào 15.000 Block",   "", "Giảm 45% ST + Khai quật hầm mỏ");
+        reg("worldbreaker",   "&#00B894&l『 &#55EFC4&lᴅɪᴇᴛ &#FFEAA7&lᴛʜᴇ &#00B894&l』",       "&#00B894&lᴅɪᴇᴛ &#FFEAA7&lᴛʜᴇ",      2, 14, Material.DIAMOND_PICKAXE,       0.0, 36, "", "&6Khó",        "Đào 40.000 Block",   "", "Giảm 52% ST + Phá vỡ tầng đá");
+        reg("core_digger",    "&#2C3E50&l『 &#7F8C8D&l⛏ ᴋʜᴏᴀɴ &#00CEC9&lʟᴏɪ &#2C3E50&l』",   "&#7F8C8D&lᴋʜᴏᴀɴ &#00CEC9&lʟᴏɪ",     2, 15, Material.NETHERITE_PICKAXE,     0.0, 46, "", "&6Khó",        "Đào 80.000 Block",   "", "Giảm 58% ST + Khoan sâu lõi đất");
+        reg("earthshaker",    "&#B7950B&l『 &#F1C40F&lᴅɪᴀ &#F39C12&lᴄʜᴀɴ &#B7950B&l』",       "&#B7950B&lᴅɪᴀ &#F1C40F&lᴄʜ&#F39C12&lᴀɴ", 2, 16, Material.DEEPSLATE_DIAMOND_ORE, 0.0, 56, "", "&cRất khó",    "Đào 150.000 Block",  "", "Giảm 63% ST + Rung chuyển địa cầu");
+        reg("abyss_miner",    "&#1B4F72&l『 &#2980B9&lᴍᴏ &#48C9B0&lᴠᴜᴄ &#1B4F72&l』",         "&#2980B9&lᴍᴏ &#48C9B0&lᴠᴜᴄ",        2, 19, Material.REINFORCED_DEEPSLATE,  0.0, 68, "", "&4Siêu khó",   "Đào 300.000 Block",  "", "Giảm 68% ST + Thợ mỏ vực thẳm");
+        reg("planet_breaker", "&#16A085&l『 &#1ABC9C&lᴘʜᴀ &#F1C40F&lʜᴀɴʜ ᴛɪɴʜ &#16A085&l』", "&#1ABC9C&lᴘʜᴀ &#FFEAA7&lʜᴀɴʜ ᴛɪɴʜ", 2, 20, Material.ANCIENT_DEBRIS,        0.0, 82, "", "&5Huyền thoại","Đào 500.000 Block",  "", "Giảm 72% ST + Tốc độ I");
 
-        reg("digger", "&7ᴅɪɢɢᴇʀ", "&7Đào Mỏ", 2, 28, Material.IRON_PICKAXE, 0.0, 12, "", "&aDễ", "2.000 Block", "", "Giảm 40% sát thương khi bị đánh + Đào Nhanh 1");
-        reg("excavator", "&3ᴇxᴄᴀᴠᴀᴛᴏʀ", "&3Khai Quật", 2, 29, Material.DIAMOND_PICKAXE, 0.0, 20, "", "&eTrung bình", "15.000 Block", "", "Giảm 46% sát thương khi bị đánh + Đào Nhanh 1");
-        reg("worldbreaker", "&bᴡᴏʀʟᴅʙʀᴇᴀᴋᴇʀ", "&bPhá Thế Giới", 2, 30, Material.NETHERITE_PICKAXE, 0.0, 30, "", "&cRất khó", "60.000 Block", "", "Giảm 54% sát thương khi bị đánh + Đào Nhanh 1");
-        reg("starcaller", "&6ꜱᴛᴀʀᴄᴀʟʟᴇʀ", "&6Triệu Tinh", 2, 31, Material.CRYING_OBSIDIAN, 0.0, 38, "", "&6Khó", "25 Lõi", "", "Giảm 58% sát thương khi bị đánh + Săn thiên thạch");
+        reg("survivor",   "&#F39C12&l『 &#FFEAA7&lʙᴀᴛ ᴋʜᴜᴀᴛ &#F39C12&l』",               "&#F39C12&lʙᴀᴛ &#FFEAA7&lᴋʜᴜᴀᴛ",     2, 28, Material.TOTEM_OF_UNDYING,       0.0, 14, "", "&aDễ",         "Sử dụng 5 Totem",   "", "Giảm 38% ST + Sức sống bền bỉ");
+        reg("resilient",  "&#E67E22&l『 &#FFD32A&lᴋɪᴇɴ ᴄᴜᴏɴɢ &#E67E22&l』",              "&#E67E22&lᴋɪᴇɴ &#FFD32A&lᴄᴜᴏɴɢ",    2, 29, Material.SHIELD,                 0.0, 26, "", "&eTrung bình", "Sử dụng 15 Totem",  "", "Giảm 50% ST + Khiên chắn kiên cố");
+        reg("unyielding", "&#D35400&l『 &#FDCB6E&lʙᴀᴛ &#FFEAA7&lᴛᴜ &#D35400&l』",         "&#D35400&lʙᴀᴛ &#FFEAA7&lᴛᴜ",        2, 30, Material.GOLDEN_APPLE,           0.0, 40, "", "&6Khó",        "Sử dụng 35 Totem",  "", "Giảm 62% ST + Siêu lì đòn");
+        reg("titan",      "&#B7950B&l『 &#F1C40F&lᴄᴜ &#E67E22&lᴛʜᴀɴ &#B7950B&l』",       "&#F1C40F&lᴄᴜ &#E67E22&lᴛʜᴀɴ",       2, 31, Material.ENCHANTED_GOLDEN_APPLE, 0.0, 54, "", "&cRất khó",    "Sử dụng 75 Totem",  "", "Giảm 68% ST + Thể chất cự thần");
+        reg("immortal",   "&#CA6F1E&l『 &#F5B041&l✦ ᴠɪɴʜ &#FFF2B2&lʜᴀɴɢ &#CA6F1E&l』",   "&#F5B041&l✦ ᴠɪɴʜ &#FFF2B2&lʜᴀɴɢ",   2, 32, Material.GOLDEN_HELMET,          0.0, 66, "", "&4Siêu khó",   "Sử dụng 150 Totem", "", "Giảm 72% ST + Hộ thể vĩnh hằng");
+        reg("phoenix",    "&#C0392B&l『 &#E67E22&lᴘʜᴜᴏɴɢ &#FFE066&lʜᴏᴀɴɢ &#C0392B&l』",  "&#E67E22&lᴘʜᴜᴏɴɢ &#FFE066&lʜᴏᴀɴɢ",  2, 33, Material.BLAZE_ROD,              0.0, 80, "", "&5Huyền thoại","Sử dụng 300 Totem", "", "Giảm 76% ST + Tốc độ I");
+        reg("deathless",  "&#7D6608&l『 &#F1C40F&l✦ ᴠᴏ &#FFFFFF&lᴛᴜ ✦ &#7D6608&l』",      "&#F1C40F&l✦ ᴠᴏ &#FFFFFF&lᴛᴜ ✦",     2, 34, Material.TOTEM_OF_UNDYING,       0.0, 96, "", "&dBất tử",     "Sử dụng 500 Totem", "", "Giảm 80% ST + Tốc độ I");
 
-        reg("brawler", "&eʙʀᴀᴡʟᴇʀ", "&eVõ Sĩ", 3, 19, Material.SHIELD, 0.0, 24, "", "&eTrung bình", "35 Kill", "5.000 Block", "Giảm 50% sát thương khi bị đánh + Đấu sĩ đỡ đòn");
-        reg("wardenbane", "&3ᴡᴀʀᴅᴇɴʙᴀɴᴇ", "&3Diệt Vệ Binh", 3, 20, Material.SCULK_SENSOR, 0.0, 36, "", "&6Khó", "40 Lõi", "", "Giảm 58% sát thương khi bị đánh + Kháng đòn");
-        reg("meteorlord", "&6ᴍᴇᴛᴇᴏʀʟᴏʀᴅ", "&6Chúa Tể Thiên Thạch", 3, 21, Material.RESPAWN_ANCHOR, 0.0, 46, "", "&cRất khó", "80 Lõi", "", "Giảm 62% sát thương khi bị đánh + Đào Nhanh 1");
-        reg("unyielding", "&aᴜɴʏɪᴇʟᴅɪɴɢ", "&aBất Khuất", 3, 22, Material.TOTEM_OF_UNDYING, 0.0, 44, "", "&6Khó", "40.000 Block", "", "Giảm 70% sát thương khi bị đánh + Siêu lì đòn");
-        reg("titan", "&cᴛɪᴛᴀɴ", "&cKhổng Lồ", 3, 29, Material.MACE, 0.0, 56, "", "&cRất khó", "750 Kill", "", "Giảm 68% sát thương khi bị đánh + Hồi tim khi kill");
-        reg("sovereign", "&9ꜱᴏᴠᴇʀᴇɪɢɴ", "&9Đế Vương", 3, 31, Material.GOLDEN_HELMET, 0.0, 60, "", "&cRất khó", "300 Kill", "35 Lõi", "Giảm 70% sát thương khi bị đánh + Hồi tim khi kill");
-        reg("abyssal", "&5ᴀʙʏꜱꜱᴀʟ", "&5Thâm Uyên", 3, 33, Material.SCULK_CATALYST, 0.0, 66, "", "&4Siêu khó", "85.000 Block", "45 Lõi", "Giảm 74% sát thương khi bị đánh + Hút tim");
+        // =========================================================================
+        // TRANG 3: 10 HẠ GỤC (5 -> 3,500)
+        // =========================================================================
+        reg("firstblood",   "&#E55039&l『 &#FF7979&lᴋʜᴀɪ ᴅᴀᴏ &#E55039&l』",              "&#E55039&lᴋʜᴀɪ &#FF7979&lᴅᴀᴏ",     3, 19, Material.STONE_SWORD,    0.0, 10, "", "&aDễ",         "Hạ gục 5 người chơi",     "", "Giảm 28% ST + Bước đầu đấu trường");
+        reg("fighter",      "&#FF4757&l『 &#FF6B81&lᴄʜɪᴇɴ ʙɪɴʜ &#FF4757&l』",            "&#FF4757&lᴄʜɪᴇɴ &#FF6B81&lʙɪɴʜ",   3, 20, Material.IRON_SWORD,     0.0, 14, "", "&aDễ",         "Hạ gục 25 người chơi",    "", "Giảm 34% ST + Chiến binh dũng mãnh");
+        reg("hunter",       "&#D35400&l『 &#E17055&lᴛʜᴏ &#FAB1A0&lѕᴀɴ &#D35400&l』",     "&#E17055&lᴛʜᴏ &#FAB1A0&lѕᴀɴ",      3, 21, Material.CROSSBOW,       0.0, 20, "", "&eTrung bình", "Hạ gục 60 người chơi",    "", "Giảm 41% ST + Tăng HP PvP");
+        reg("slayer",       "&#C0392B&l『 &#E74C3C&l⚔ ѕᴀᴛ &#FF7675&lᴛʜᴀɴ &#C0392B&l』",  "&#E74C3C&l⚔ ѕᴀᴛ &#FF7675&lᴛʜᴀɴ",   3, 22, Material.DIAMOND_SWORD,  0.0, 28, "", "&eTrung bình", "Hạ gục 150 người chơi",   "", "Giảm 48% ST + Sát thần đấu trường");
+        reg("executioner",  "&#922B21&l『 &#C0392B&l⚔ ᴅᴏ &#FF4757&lᴛᴇ &#922B21&l』",     "&#C0392B&l⚔ ᴅᴏ &#FF4757&lᴛᴇ",      3, 23, Material.NETHERITE_AXE,  0.0, 38, "", "&6Khó",        "Hạ gục 300 người chơi",   "", "Giảm 54% ST + Uy áp đao phủ");
+        reg("bloodlust",    "&#7B241C&l『 &#B33939&lʜᴜʏᴇᴛ &#FF5252&lᴍᴀ &#7B241C&l』",    "&#B33939&lʜᴜʏᴇᴛ &#FF5252&lᴍᴀ",     3, 28, Material.WITHER_ROSE,    0.0, 48, "", "&cRất khó",    "Hạ gục 500 người chơi",   "", "Giảm 60% ST + Khát máu chiến trường");
+        reg("reaper",       "&#641E16&l『 &#C0392B&l☠ ᴛᴜ &#E74C3C&lᴛʜᴀɴ &#641E16&l』",   "&#C0392B&l☠ ᴛᴜ &#E74C3C&lᴛʜᴀɴ",    3, 29, Material.NETHERITE_HOE,  0.0, 58, "", "&cRất khó",    "Hạ gục 800 người chơi",   "", "Giảm 65% ST + Lưỡi hái tử thần");
+        reg("warlord",      "&#922B21&l『 &#E67E22&lᴄʜɪᴇɴ &#F1C40F&lᴛᴜᴏɴɢ &#922B21&l』", "&#E67E22&lᴄʜɪᴇɴ &#F1C40F&lᴛᴜᴏɴɢ",  3, 30, Material.NETHERITE_SWORD,0.0, 68, "", "&4Siêu khó",   "Hạ gục 1.200 người chơi", "", "Giảm 69% ST + Bá chủ chiến trận");
+        reg("soul_eater",   "&#4A235A&l『 &#8E44AD&lᴘʜᴇ &#FF5252&lʜᴏɴ &#4A235A&l』",     "&#8E44AD&lᴘʜᴇ &#FF5252&lʜᴏɴ",      3, 31, Material.SOUL_LANTERN,   0.0, 78, "", "&5Huyền thoại","Hạ gục 2.000 người chơi", "", "Giảm 73% ST + Tốc độ I");
+        reg("void_butcher", "&#2C0E37&l『 &#9B59B6&l☠ ᴅᴏ ᴛᴇ &#FF3838&lᴠᴏɪᴅ &#2C0E37&l』", "&#9B59B6&l☠ ᴅᴏ ᴛᴇ &#FF3838&lᴠᴏɪᴅ",3, 32, Material.SKELETON_SKULL, 0.0, 92, "", "&dTối thượng", "Hạ gục 3.500 người chơi", "", "Giảm 77% ST + Tốc độ I");
 
-        reg("runeforged", "&6ʀᴜɴᴇꜰᴏʀɢᴇᴅ", "&6Rèn Cổ Ngữ", 0, -1, Material.AMETHYST_CLUSTER, 0.0, 70, "", "&6Bí mật", "50 Mảnh Cổ Ngữ", "", "Giảm 68% sát thương khi bị đánh + Ghép Mảnh Cổ Ngữ");
+        // =========================================================================
+        // TRANG 4: 14 ĐÀO THIÊN THẠCH (15 -> 10,000 lõi, đồng bộ tt.sk V13)
+        // =========================================================================
+        reg("stargazer",         "&#6C5CE7&l『 &#A29BFE&lᴛɪɴʜ ᴠᴀɴ &#6C5CE7&l』",                   "&#6C5CE7&lᴛɪɴʜ &#A29BFE&lᴠᴀɴ",                 4, 19, Material.FIREWORK_STAR,    0.0, 16,  "", "&aDễ",         "Đào 15 Thiên Thạch",     "", "Giảm 40% ST + Khởi đầu săn lõi");
+        reg("meteor_scout",      "&#0984E3&l『 &#74B9FF&l☄ ѕᴀɴ ᴛɪɴʜ &#0984E3&l』",                 "&#0984E3&l☄ ѕᴀɴ &#74B9FF&lᴛɪɴʜ",               4, 20, Material.AMETHYST_SHARD,   0.0, 22,  "", "&aDễ",         "Đào 40 Thiên Thạch",     "", "Giảm 44% ST + Trinh sát thiên thạch");
+        reg("starcaller",        "&#5F27CD&l『 &#A29BFE&l✦ ᴛʀɪᴇᴜ &#C56CF0&lᴛɪɴʜ &#5F27CD&l』",    "&#5F27CD&l✦ ᴛʀɪᴇᴜ &#C56CF0&lᴛɪɴʜ",             4, 21, Material.ENDER_PEARL,      0.0, 30,  "", "&eTrung bình", "Đào 85 Thiên Thạch",     "", "Giảm 50% ST + Triệu hồi sao băng");
+        reg("meteorlord",        "&#E26021&l『 &#FDCB6E&l☄ ᴛʜɪᴇɴ ᴛʜᴀᴄʜ &#E26021&l』",              "&#E26021&l☄ ᴛʜɪᴇɴ &#FDCB6E&lᴛʜᴀᴄʜ",            4, 22, Material.MAGMA_CREAM,      0.0, 38,  "", "&eTrung bình", "Đào 150 Thiên Thạch",    "", "Giảm 55% ST + Thợ săn tinh thể");
+        reg("comet_hunter",      "&#00A8FF&l『 &#00CEC9&l☄ ѕᴀᴏ &#81ECEC&lʙᴀɴɢ &#00A8FF&l』",      "&#00A8FF&l☄ ѕᴀᴏ &#81ECEC&lʙᴀɴɢ",               4, 23, Material.PRISMARINE_SHARD, 0.0, 46,  "", "&6Khó",        "Đào 250 Thiên Thạch",    "", "Giảm 59% ST + Đuổi theo sao chổi");
+        reg("meteor_breaker",    "&#D35400&l『 &#E67E22&lᴘʜᴀ &#FFE066&lᴛɪɴʜ &#D35400&l』",         "&#D35400&lᴘʜᴀ &#FFE066&lᴛɪɴʜ",                 4, 24, Material.FIRE_CHARGE,      0.0, 54,  "", "&6Khó",        "Đào 400 Thiên Thạch",    "", "Giảm 63% ST + Nghiền nát thiên thạch");
+        reg("astral_knight",     "&#8E44AD&l『 &#D980FA&l✦ ᴛɪɴʜ &#F8A5C2&lᴋʏ &#8E44AD&l』",        "&#8E44AD&l✦ ᴛɪɴʜ &#F8A5C2&lᴋʏ",                4, 25, Material.CRYING_OBSIDIAN,  0.0, 62,  "", "&cRất khó",    "Đào 650 Thiên Thạch",    "", "Giảm 66% ST + Hiệp sĩ tinh không");
+        reg("nebula_warden",     "&#1E3799&l『 &#4A69BD&lᴛɪɴʜ &#82CCDD&lᴠᴜᴄ &#1E3799&l』",         "&#4A69BD&lᴛɪɴʜ &#82CCDD&lᴠᴜᴄ",                 4, 28, Material.RESPAWN_ANCHOR,   0.0, 70,  "", "&cRất khó",    "Đào 1.000 Thiên Thạch",  "", "Giảm 69% ST + Thủ hộ tinh vân");
+        reg("supernova",         "&#C0392B&l『 &#F39C12&l☄ ѕɪᴇᴜ &#FFEAA7&lᴛᴀɴ ᴛɪɴʜ &#C0392B&l』", "&#C0392B&l☄ ѕɪᴇᴜ &#F39C12&lᴛᴀɴ &#FFEAA7&lᴛɪɴʜ",4, 29, Material.GLOWSTONE,        0.0, 78,  "", "&4Siêu khó",   "Đào 1.500 Thiên Thạch",  "", "Giảm 72% ST + Tốc độ I");
+        reg("star_devourer",     "&#6C5CE7&l『 &#BE2EDD&lᴘʜᴇ &#FF7979&lᴛɪɴʜ &#6C5CE7&l』",         "&#6C5CE7&lᴘʜᴇ &#BE2EDD&lᴛɪɴʜ",                 4, 30, Material.ENDER_EYE,        0.0, 86,  "", "&4Siêu khó",   "Đào 2.200 Thiên Thạch",  "", "Giảm 75% ST + Tốc độ I");
+        reg("galaxy_crusher",    "&#2E86DE&l『 &#9B59B6&l✦ ɴɢᴀɴ &#48DBFB&lʜᴀ &#2E86DE&l』",        "&#2E86DE&l✦ ɴɢᴀɴ &#9B59B6&lʜ&#48DBFB&lᴀ",      4, 31, Material.LODESTONE,        0.0, 94,  "", "&5Huyền thoại","Đào 3.200 Thiên Thạch",  "", "Giảm 77% ST + Tốc độ I");
+        reg("cosmic_miner",      "&#E17055&l『 &#FDCB6E&l⛏ ᴠᴜ &#00CEC9&lᴛʀᴜ &#E17055&l』",         "&#E17055&l⛏ ᴠᴜ &#FDCB6E&lᴛ&#00CEC9&lʀᴜ",       4, 32, Material.AMETHYST_CLUSTER, 0.0, 104, "", "&5Huyền thoại","Đào 4.500 Thiên Thạch",  "", "Giảm 79% ST + Tốc độ I");
+        reg("celestial_breaker", "&#00A8A8&l『 &#81ECEC&lᴛʜɪᴇɴ &#FFEAA7&lᴄᴜɴɢ &#00A8A8&l』",       "&#00A8A8&lᴛʜɪᴇɴ &#81ECEC&lᴄ&#FFEAA7&lᴜɴɢ",     4, 33, Material.SEA_LANTERN,      0.0, 116, "", "&dThần thoại", "Đào 6.500 Thiên Thạch",  "", "Giảm 81% ST + Tốc độ I");
+        reg("void_meteor_god",   "&#5B2C6F&l『 &#E056FD&l☄ ᴛɪɴʜ &#FFD32A&lᴅᴇ ☄ &#5B2C6F&l』",      "&#9B59B6&l☄ ᴛɪɴʜ &#E056FD&lᴅ&#FFD32A&lᴇ ☄",    4, 34, Material.NETHER_STAR,      0.0, 135, "", "&dTối thượng", "Đào 10.000 Thiên Thạch", "", "Giảm 84% ST + Tốc độ I");
 
-        reg("nocturne_emperor", "&5ɴᴏᴄᴛᴜʀɴᴇ ᴇᴍᴘᴇʀᴏʀ", "&5Hoàng Đế Bóng Đêm", 4, 21, Material.DRAGON_HEAD, 0.0, 95, "", "&5Huyền bí", "30 Totem | 80k Block", "100 Lõi | 200 Kill", "Giảm 80% sát thương khi bị đánh + Hút tim & Tốc độ 1");
-        reg("eclipse_monarch", "&dᴇᴄʟɪᴘꜱᴇ ᴍᴏɴᴀʀᴄʜ", "&dQuân Vương Nhật Thực", 4, 23, Material.HEAVY_CORE, 0.0, 120, "", "&dSiêu VIP", "60 Totem | 150k Block", "200 Lõi | 350 Kill | Set XV", "Giảm 85% sát thương khi bị đánh + Hút & hồi tim");
+        // =========================================================================
+        // TRANG 5: 7 ĐẶC BIỆT & 1 CHẾ TẠO CỔ NGỮ
+        // =========================================================================
+        reg("brawler",        "&#BA4A00&l『 &#E67E22&lᴠᴏ &#F5B041&lѕɪ &#BA4A00&l』",           "&#E67E22&lᴠᴏ &#F5B041&lѕɪ",                    5, 19, Material.IRON_AXE,         0.0, 28, "", "&eĐặc biệt",    "Nhiệm vụ đặc biệt",          "", "Giảm 52% ST + Đấu sĩ đỡ đòn");
+        reg("wardenbane",     "&#0E6251&l『 &#16A085&lᴅɪᴇᴛ &#48C9B0&lᴡᴀʀᴅᴇɴ &#0E6251&l』",     "&#16A085&lᴅɪᴇᴛ &#48C9B0&lᴡᴀʀᴅᴇɴ",              5, 20, Material.SCULK_CATALYST,   0.0, 42, "", "&6Đặc biệt",    "Nhiệm vụ đặc biệt",          "", "Giảm 60% ST + Kháng đòn cực mạnh");
+        reg("duelist",        "&#1F618D&l『 &#3498DB&lǫᴜʏᴇᴛ &#85C1E9&lᴅᴀᴜ &#1F618D&l』",      "&#3498DB&lǫᴜʏᴇᴛ &#85C1E9&lᴅᴀᴜ",                5, 21, Material.TRIDENT,          0.0, 46, "", "&6Đặc biệt",    "Nhiệm vụ đặc biệt",          "", "Giảm 62% ST + Cân bằng PvP & Lõi");
+        reg("sovereign",      "&#B7950B&l『 &#F1C40F&l♛ ᴅᴇ &#FFEAA7&lᴠᴜᴏɴɢ &#B7950B&l』",     "&#F1C40F&l♛ ᴅᴇ &#FFEAA7&lᴠᴜᴏɴɢ",              5, 22, Material.NETHERITE_HELMET, 0.0, 72, "", "&cCao quý",     "Danh hiệu Cao Quý",          "", "Giảm 72% ST + Tốc độ I");
+        reg("abyssal",        "&#4A235A&l『 &#8E44AD&lᴠᴜᴄ &#AF7AC5&lᴛʜᴀᴍ &#4A235A&l』",       "&#8E44AD&lᴠᴜᴄ &#AF7AC5&lᴛʜᴀᴍ",                 5, 23, Material.OBSIDIAN,         0.0, 78, "", "&5Vực thẳm",    "Danh hiệu Vực Thẳm",         "", "Giảm 75% ST + Tốc độ I");
+        reg("astral_emperor", "&#5F27CD&l『 &#48DBFB&l♛ ᴛɪɴʜ &#FFD32A&lʜᴏᴀɴɢ &#5F27CD&l』",   "&#48DBFB&l♛ ᴛɪɴʜ &#FFD32A&lʜᴏᴀɴɢ",             5, 24, Material.HEART_OF_THE_SEA, 0.0, 92, "", "&dSự kiện",     "Danh hiệu Sự Kiện / Admin",  "", "Giảm 78% ST + Tốc độ I");
+        reg("chronos_king",   "&#006266&l『 &#12CBC4&l❖ ᴛʜᴏɪ &#FFEAA7&lɢɪᴀɴ ❖ &#006266&l』",  "&#12CBC4&l❖ ᴛʜᴏɪ &#FFEAA7&lɢɪᴀɴ ❖",            5, 25, Material.CLOCK,            0.0, 102,"", "&bĐộc quyền",   "Danh hiệu Độc Quyền / Admin","", "Giảm 80% ST + Tốc độ I");
+        reg("runeforged",     "&#6C3483&l『 &#D980FA&l◈ ᴄᴏ &#F368E0&lɴɢᴜ ◈ &#6C3483&l』",     "&#8E44AD&l◈ ᴄᴏ &#D980FA&lɴ&#F368E0&lɢᴜ ◈",     5, 31, Material.ECHO_SHARD,       0.0, 88, "", "&dBí mật",      "Chế tạo bằng 120 Mảnh Cổ Ngữ","", "Giảm 72% ST + Tốc độ I");
+
+        // =========================================================================
+        // TRANG 6: 3 TỐI THƯỢNG (Nocturne Emperor, Eclipse Monarch, Void Singularity)
+        // =========================================================================
+        reg("nocturne_emperor", "&#4A148C&l『 &#9B59B6&l♛ ᴅᴀ &#E056FD&lᴅᴇ &#4A148C&l』",         "&#9B59B6&l♛ ᴅᴀ &#E056FD&lᴅᴇ",                  6, 20, Material.CHORUS_FRUIT, 0.0, 115, "", "&5Huyền bí",    "120 Totem | 200k Block", "500 Lõi | 600 Kill",  "Giảm 82% ST + Tốc độ I");
+        reg("eclipse_monarch",  "&#922B21&l『 &#FF5252&l✦ ɴʜᴀᴛ &#FFB142&lᴛʜᴜᴄ ✦ &#922B21&l』",   "&#FF5252&l✦ ɴʜᴀᴛ &#FFB142&lᴛʜᴜᴄ ✦",            6, 22, Material.NETHER_STAR,  0.0, 140, "", "&dTối thượng",  "250 Totem | 450k Block", "1.500 Lõi | 1.500 Kill", "Giảm 85% ST + Tốc độ I");
+        reg("void_singularity", "&#2C0E37&l『 &#8E44AD&l❖ ᴋʏ &#E056FD&lᴅɪ ᴅɪᴇᴍ ❖ &#2C0E37&l』",  "&#9B59B6&l❖ ᴋʏ &#E056FD&lᴅɪ &#FFD32A&lᴅɪᴇᴍ ❖", 6, 24, Material.END_CRYSTAL,  0.0, 160, "", "&4Độc quyền",   "Danh hiệu Huyền Thoại / Admin", "", "Giảm 86% ST + Tốc độ I");
     }
 
     private void reg(String id, String baseTag, String displayName, int page, int slot, Material icon,
@@ -48,7 +99,8 @@ public class TitleRegistry {
     }
 
     public TitleDef get(String id) {
-        return titles.get(id.toLowerCase());
+        if (id == null) return null;
+        return titles.get(id.toLowerCase(Locale.ROOT));
     }
 
     public Collection<TitleDef> all() {
