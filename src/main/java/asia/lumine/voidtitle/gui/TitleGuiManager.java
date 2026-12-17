@@ -388,14 +388,45 @@ public class TitleGuiManager {
                     + " " + buildProgressBar(shards, shardsReq, 10, "&#D980FA", "&8"));
             return;
         }
-        if ("nocturne_emperor".equals(normId) || "eclipse_monarch".equals(normId)) {
-            String path = "nocturne_emperor".equals(normId)
-                    ? "ultimate-quests.nocturne-emperor."
-                    : "ultimate-quests.eclipse-monarch.";
-            int reqT = plugin.getConfig().getInt(path + "totems", "nocturne_emperor".equals(normId) ? 120 : 250);
-            int reqB = plugin.getConfig().getInt(path + "blocks", "nocturne_emperor".equals(normId) ? 200000 : 450000);
-            int reqM = plugin.getConfig().getInt(path + "meteors", "nocturne_emperor".equals(normId) ? 500 : 1500);
-            int reqK = plugin.getConfig().getInt(path + "kills", "nocturne_emperor".equals(normId) ? 600 : 1500);
+        if ("nocturne_emperor".equals(normId)
+                || "eclipse_monarch".equals(normId)
+                || "astral_overlord".equals(normId)
+                || "void_emperor".equals(normId)) {
+            String path = switch (normId) {
+                case "nocturne_emperor" -> "ultimate-quests.nocturne-emperor.";
+                case "eclipse_monarch" -> "ultimate-quests.eclipse-monarch.";
+                case "astral_overlord" -> "ultimate-quests.astral-overlord.";
+                default -> "ultimate-quests.void-emperor.";
+            };
+            int defT = switch (normId) {
+                case "nocturne_emperor" -> 120;
+                case "eclipse_monarch" -> 250;
+                case "astral_overlord" -> 500;
+                default -> 1000;
+            };
+            int defB = switch (normId) {
+                case "nocturne_emperor" -> 200000;
+                case "eclipse_monarch" -> 450000;
+                case "astral_overlord" -> 1000000;
+                default -> 2000000;
+            };
+            int defM = switch (normId) {
+                case "nocturne_emperor" -> 500;
+                case "eclipse_monarch" -> 1500;
+                case "astral_overlord" -> 3500;
+                default -> 7500;
+            };
+            int defK = switch (normId) {
+                case "nocturne_emperor" -> 600;
+                case "eclipse_monarch" -> 1500;
+                case "astral_overlord" -> 3000;
+                default -> 6000;
+            };
+
+            int reqT = plugin.getConfig().getInt(path + "totems", defT);
+            int reqB = plugin.getConfig().getInt(path + "blocks", defB);
+            int reqM = plugin.getConfig().getInt(path + "meteors", defM);
+            int reqK = plugin.getConfig().getInt(path + "kills", defK);
 
             lore.add("  &7▪ Totem: &#FDCB6E" + nf.format(totems) + "&8/&7" + nf.format(reqT)
                     + " " + buildProgressBar(totems, reqT, 8, "&#FDCB6E", "&8"));
@@ -406,7 +437,7 @@ public class TitleGuiManager {
             lore.add("  &7▪ Kill: &#FF7675" + nf.format(kills) + "&8/&7" + nf.format(reqK)
                     + " " + buildProgressBar(kills, reqK, 8, "&#FF7675", "&8"));
 
-            if ("eclipse_monarch".equals(normId) && plugin.getConfig().getBoolean(path + "require-set-xv", false)) {
+            if (plugin.getConfig().getBoolean(path + "require-set-xv", "astral_overlord".equals(normId) || "void_emperor".equals(normId))) {
                 lore.add("  &7▪ Set 15 (XV): " + (plugin.getBuffManager().hasSetXV(p) ? "&#55EFC4✔ Đã có" : "&#FF7675✖ Chưa có"));
             }
             return;
