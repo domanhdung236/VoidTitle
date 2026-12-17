@@ -421,17 +421,18 @@ public class TitleGuiManager {
             return;
         }
 
+        int reqAmt = (int) Math.min(Integer.MAX_VALUE, tMeta.reqAmount());
         switch (tMeta.reqType()) {
-            case KILLS -> lore.add("  &7▪ Tiến độ: &#FF7675" + nf.format(kills) + "&8/&7" + nf.format(tMeta.reqAmount())
-                    + " " + buildProgressBar(kills, tMeta.reqAmount(), 10, "&#FF7675", "&8"));
-            case BLOCKS -> lore.add("  &7▪ Tiến độ: &#74B9FF" + nf.format(blocks) + "&8/&7" + nf.format(tMeta.reqAmount())
-                    + " " + buildProgressBar(blocks, tMeta.reqAmount(), 10, "&#74B9FF", "&8"));
-            case METEORS -> lore.add("  &7▪ Tiến độ: &#FF9F43" + nf.format(meteors) + "&8/&7" + nf.format(tMeta.reqAmount())
-                    + " " + buildProgressBar(meteors, tMeta.reqAmount(), 10, "&#FF9F43", "&8"));
-            case TOTEMS -> lore.add("  &7▪ Tiến độ: &#FDCB6E" + nf.format(totems) + "&8/&7" + nf.format(tMeta.reqAmount())
-                    + " " + buildProgressBar(totems, tMeta.reqAmount(), 10, "&#FDCB6E", "&8"));
-            case SHARDS_CRAFT -> lore.add("  &7▪ Mảnh: &#D980FA" + nf.format(shards) + "&8/&7" + nf.format(tMeta.reqAmount())
-                    + " " + buildProgressBar(shards, tMeta.reqAmount(), 10, "&#D980FA", "&8"));
+            case KILLS -> lore.add("  &7▪ Tiến độ: &#FF7675" + nf.format(kills) + "&8/&7" + nf.format(reqAmt)
+                    + " " + buildProgressBar(kills, reqAmt, 10, "&#FF7675", "&8"));
+            case BLOCKS -> lore.add("  &7▪ Tiến độ: &#74B9FF" + nf.format(blocks) + "&8/&7" + nf.format(reqAmt)
+                    + " " + buildProgressBar(blocks, reqAmt, 10, "&#74B9FF", "&8"));
+            case METEORS -> lore.add("  &7▪ Tiến độ: &#FF9F43" + nf.format(meteors) + "&8/&7" + nf.format(reqAmt)
+                    + " " + buildProgressBar(meteors, reqAmt, 10, "&#FF9F43", "&8"));
+            case TOTEMS -> lore.add("  &7▪ Tiến độ: &#FDCB6E" + nf.format(totems) + "&8/&7" + nf.format(reqAmt)
+                    + " " + buildProgressBar(totems, reqAmt, 10, "&#FDCB6E", "&8"));
+            case SHARDS_CRAFT -> lore.add("  &7▪ Mảnh: &#D980FA" + nf.format(shards) + "&8/&7" + nf.format(reqAmt)
+                    + " " + buildProgressBar(shards, reqAmt, 10, "&#D980FA", "&8"));
             default -> {
             }
         }
