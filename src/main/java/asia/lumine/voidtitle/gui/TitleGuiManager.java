@@ -27,10 +27,14 @@ import static asia.lumine.voidtitle.manager.BuffManager.colorHex;
 
 public class TitleGuiManager {
 
-    public static final String GUI_P1 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#FFE066ʀᴀɴᴋ & ɢɪᴀ &8(&f1/4&8)");
-    public static final String GUI_P2 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#7BED9Fǫᴜᴇѕᴛ ᴄᴀʏ &8(&f2/4&8)");
-    public static final String GUI_P3 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#FF9F43ᴅᴀᴄ ʙɪᴇᴛ &8(&f3/4&8)");
-    public static final String GUI_P4 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#FF5252ᴛᴏɪ ᴛʜᴜᴏɴɢ &8(&f4/4&8)");
+    public static final int TOTAL_PAGES = 6;
+
+    public static final String GUI_P1 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#FFE066ʀᴀɴᴋ & ɢɪᴀ &8(&f1/6&8)");
+    public static final String GUI_P2 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#7BED9Fʙʟᴏᴄᴋ & ᴛᴏᴛᴇᴍ &8(&f2/6&8)");
+    public static final String GUI_P3 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#FF7675ѕᴀᴛ ᴛʜᴜ ᴘᴠᴘ &8(&f3/6&8)");
+    public static final String GUI_P4 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#48DBFBᴛʜɪᴇɴ ᴛʜᴀᴄʜ &8(&f4/6&8)");
+    public static final String GUI_P5 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#FF9F43ᴅᴀᴄ ʙɪᴇᴛ & ᴄᴏ ɴɢᴜ &8(&f5/6&8)");
+    public static final String GUI_P6 = colorHex("&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &#FF5252ᴛᴏɪ ᴛʜᴜᴏɴɢ &8(&f6/6&8)");
 
     private static final String LINE = "&#4A235A&m                               ";
 
@@ -52,7 +56,7 @@ public class TitleGuiManager {
         if (p == null) {
             return;
         }
-        int safePage = Math.max(1, Math.min(4, page));
+        int safePage = Math.max(1, Math.min(TOTAL_PAGES, page));
         BuffManager bm = plugin.getBuffManager();
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d != null) {
@@ -63,6 +67,8 @@ public class TitleGuiManager {
             case 2 -> GUI_P2;
             case 3 -> GUI_P3;
             case 4 -> GUI_P4;
+            case 5 -> GUI_P5;
+            case 6 -> GUI_P6;
             default -> GUI_P1;
         };
 
@@ -74,7 +80,7 @@ public class TitleGuiManager {
         int meteors = d != null ? d.getMeteors() : 0;
         int totems = d != null ? d.getTotems() : 0;
         int shards = d != null ? d.getShards() : 0;
-        int shardsReq = Math.max(1, plugin.getConfig().getInt("crafting.shards-required", 50));
+        int shardsReq = Math.max(1, plugin.getConfig().getInt("crafting.shards-required", 120));
 
         // Slot 4: Hồ sơ người chơi dạng đầu nhân vật
         inv.setItem(4, buildProfileHead(p, d, kills, blocks, meteors, totems, shards, shardsReq));
@@ -86,14 +92,31 @@ public class TitleGuiManager {
             }
         }
 
-        // Trang 4: Ấn tích & chế tạo Cổ Ngữ ở giữa (slot 31)
-        if (safePage == 4) {
+        // Trang 6: Ấn tích & chế tạo Cổ Ngữ ở giữa (slot 31)
+        if (safePage == 6) {
             inv.setItem(31, buildCraftAltar(kills, blocks, meteors, totems, shards, shardsReq));
         }
 
-        // Thanh điều hướng cố định (giữ nguyên slot 48, 49, 50 & loại vật phẩm)
+        // Thanh điều hướng cố định (slot 48, 49, 50)
         int totalCatalog = Math.max(BuffManager.CATALOG.size(), plugin.getTitleRegistry().all().size());
         int ownedCount = bm.getOwnedCount(p);
+
+        String pageLabel = switch (safePage) {
+            case 2 -> "&#7BED9Fʙʟᴏᴄᴋ & ᴛᴏᴛᴇᴍ";
+            case 3 -> "&#FF7675ѕᴀᴛ ᴛʜᴜ ᴘᴠᴘ";
+            case 4 -> "&#48DBFBᴛʜɪᴇɴ ᴛʜᴀᴄʜ";
+            case 5 -> "&#FF9F43ᴅᴀᴄ ʙɪᴇᴛ & ᴄᴏ ɴɢᴜ";
+            case 6 -> "&#FF5252ʜᴜʏᴇɴ ʙɪ ᴛᴏɪ ᴛʜᴜᴏɴɢ";
+            default -> "&#FFE066ʀᴀɴᴋ & ɢɪᴀ";
+        };
+        String pageDesc = switch (safePage) {
+            case 2 -> "Chuỗi 9 Đào Block & 7 Totem";
+            case 3 -> "Chuỗi 10 Hạ gục người chơi (PvP)";
+            case 4 -> "Chuỗi 14 Đào Lõi Thiên Thạch (15 → 10.000)";
+            case 5 -> "Danh hiệu Đặc Biệt & Cổ Ngữ Bí Mật";
+            case 6 -> "Đỉnh cao sức mạnh của Void BoxPvP";
+            default -> "Danh hiệu theo Rank (vĩnh viễn & tạm)";
+        };
 
         if (safePage == 1) {
             inv.setItem(48, makeItem(Material.BARRIER, "&#FF5252&l✖ ɢᴏ ᴅᴀɴʜ ʜɪᴇᴜ",
@@ -105,69 +128,21 @@ public class TitleGuiManager {
                     "&#FF7979▸ Click để gỡ ngay",
                     LINE
             ));
-            inv.setItem(49, buildPageBook(1, "&#FFE066ʀᴀɴᴋ & ɢɪᴀ", ownedCount, totalCatalog,
-                    "Danh hiệu theo Rank (vĩnh viễn & tạm)"));
-            inv.setItem(50, makeItem(Material.SPECTRAL_ARROW, "&#7BED9F&lᴛʀᴀɴɢ 2/4 &8» &#FFEAA7ǫᴜᴇѕᴛ",
-                    false,
-                    LINE,
-                    "&7Xem danh sách danh hiệu cày",
-                    "&7nhiệm vụ Kill, Block, Thiên thạch.",
-                    "",
-                    "&#7BED9F▸ Click để sang trang 2",
-                    LINE
-            ));
-        } else if (safePage == 2) {
-            inv.setItem(48, makeItem(Material.ARROW, "&#FFE066&l« ᴛʀᴀɴɢ 1/4 &8┃ &7ʀᴀɴᴋ",
-                    false,
-                    LINE,
-                    "&7Quay lại trang danh hiệu Rank",
-                    "&7và bảng giá tham khảo.",
-                    "",
-                    "&#FFE066▸ Click để về trang 1",
-                    LINE
-            ));
-            inv.setItem(49, buildPageBook(2, "&#7BED9Fǫᴜᴇѕᴛ ᴄᴀʏ", ownedCount, totalCatalog,
-                    "Hoàn thành mốc cày để tự mở khóa"));
-            inv.setItem(50, makeItem(Material.SPECTRAL_ARROW, "&#FF9F43&lᴛʀᴀɴɢ 3/4 &8» &#FDCB6Eᴅᴀᴄ ʙɪᴇᴛ",
-                    false,
-                    LINE,
-                    "&7Khám phá danh hiệu cấp cao",
-                    "&7và các mốc thử thách khó.",
-                    "",
-                    "&#FF9F43▸ Click để sang trang 3",
-                    LINE
-            ));
-        } else if (safePage == 3) {
-            inv.setItem(48, makeItem(Material.ARROW, "&#7BED9F&l« ᴛʀᴀɴɢ 2/4 &8┃ &7ǫᴜᴇѕᴛ",
-                    false,
-                    LINE,
-                    "&7Quay lại trang Quest cày cơ bản.",
-                    "",
-                    "&#7BED9F▸ Click để về trang 2",
-                    LINE
-            ));
-            inv.setItem(49, buildPageBook(3, "&#FF9F43ᴅᴀᴄ ʙɪᴇᴛ", ownedCount, totalCatalog,
-                    "Các danh hiệu trung & cao cấp"));
-            inv.setItem(50, makeItem(Material.SPECTRAL_ARROW, "&#D980FA&lᴛʀᴀɴɢ 4/4 &8» &#FF5252ᴛᴏɪ ᴛʜᴜᴏɴɢ",
-                    false,
-                    LINE,
-                    "&7Xem Cổ Ngữ bí mật và các",
-                    "&7danh hiệu Tối Thượng mạnh nhất.",
-                    "",
-                    "&#D980FA▸ Click để sang trang 4",
-                    LINE
-            ));
         } else {
-            inv.setItem(48, makeItem(Material.ARROW, "&#FF9F43&l« ᴛʀᴀɴɢ 3/4 &8┃ &7ᴅᴀᴄ ʙɪᴇᴛ",
+            int prev = safePage - 1;
+            inv.setItem(48, makeItem(Material.ARROW, "&#FFE066&l« ᴛʀᴀɴɢ " + prev + "/" + TOTAL_PAGES,
                     false,
                     LINE,
-                    "&7Quay lại trang danh hiệu Đặc Biệt.",
+                    "&7Quay lại trang trước.",
                     "",
-                    "&#FF9F43▸ Click để về trang 3",
+                    "&#FFE066▸ Click để về trang " + prev,
                     LINE
             ));
-            inv.setItem(49, buildPageBook(4, "&#FF5252ʜᴜʏᴇɴ ʙɪ ᴛᴏɪ ᴛʜᴜᴏɴɢ", ownedCount, totalCatalog,
-                    "Đỉnh cao sức mạnh của Void BoxPvP"));
+        }
+
+        inv.setItem(49, buildPageBook(safePage, pageLabel, ownedCount, totalCatalog, pageDesc));
+
+        if (safePage == TOTAL_PAGES) {
             inv.setItem(50, makeItem(Material.BARRIER, "&#FF5252&l✖ ɢᴏ ᴅᴀɴʜ ʜɪᴇᴜ",
                     true,
                     LINE,
@@ -175,6 +150,16 @@ public class TitleGuiManager {
                     "&7đang kích hoạt trên nhân vật.",
                     "",
                     "&#FF7979▸ Click để gỡ ngay",
+                    LINE
+            ));
+        } else {
+            int next = safePage + 1;
+            inv.setItem(50, makeItem(Material.SPECTRAL_ARROW, "&#7BED9F&lᴛʀᴀɴɢ " + next + "/" + TOTAL_PAGES + " &8»",
+                    false,
+                    LINE,
+                    "&7Xem các danh hiệu ở trang tiếp theo.",
+                    "",
+                    "&#7BED9F▸ Click để sang trang " + next,
                     LINE
             ));
         }
@@ -283,7 +268,7 @@ public class TitleGuiManager {
 
     private ItemStack buildPageBook(int page, String label, int owned, int total, String desc) {
         return makeItem(Material.BOOK,
-                "&#D980FA&lᴛʀᴀɴɢ " + page + "/4 &8┃ " + label,
+                "&#D980FA&lᴛʀᴀɴɢ " + page + "/" + TOTAL_PAGES + " &8┃ " + label,
                 true,
                 LINE,
                 "&7" + desc,
@@ -304,19 +289,22 @@ public class TitleGuiManager {
         BuffManager.TitleMeta tMeta = bm.getMeta(normId);
         String tag = getDefTag(def.id());
         int star = getStarFor(d, def.id());
-        double baseHp = tMeta != null ? tMeta.hp() : getHpPreview(normId);
-        double baseDr = tMeta != null ? tMeta.dr() : getReductionPreview(normId);
-        double hp = baseHp + (star * 2.0);
-        double red = Math.min(88.0, baseDr + (star * 1.0));
+        double hpPerStar = plugin.getConfig().getDouble("star-upgrade.hp-per-star", 5.0);
+        double drPerStar = plugin.getConfig().getDouble("star-upgrade.dr-per-star", 1.5);
+        double maxDr = plugin.getConfig().getDouble("settings.max-dr-percent", 88.0);
+        double baseHp = tMeta != null ? tMeta.hp() : def.hp();
+        double baseDr = tMeta != null ? tMeta.dr() : 40.0;
+        double hp = baseHp + (star * hpPerStar);
+        double red = Math.min(maxDr, baseDr + (star * drPerStar));
         boolean hasSpeed = bm.hasSpeed(normId);
 
         boolean owned = bm.hasTitle(p, def.id());
         String activeNorm = BuffManager.normalizeId(getActiveTitleSafe(d));
         boolean active = !activeNorm.isEmpty() && activeNorm.equals(normId);
 
-        String displayTitle = (def.displayName() != null && !def.displayName().isEmpty())
-                ? def.displayName()
-                : (tMeta != null ? tMeta.displayName() : normId);
+        String displayTitle = (tMeta != null && tMeta.displayName() != null && !tMeta.displayName().isEmpty())
+                ? tMeta.displayName()
+                : nullSafe(def.displayName(), normId);
 
         String statusBadge;
         if (active) {
@@ -336,7 +324,6 @@ public class TitleGuiManager {
         lore.add("&7Cấp sao: " + buildStars(star) + " &8(&f" + star + "/3&8)");
         lore.add("");
 
-        // Thông tin điều kiện / giá
         if (def.page() == 1) {
             String cfgPrice = plugin.getConfig().getString("rank-prices." + normId);
             String priceText = (cfgPrice != null && !cfgPrice.isEmpty())
@@ -362,7 +349,7 @@ public class TitleGuiManager {
         lore.add("");
         lore.add("&#81ECEC&lᴄʜɪ ѕᴏ ᴄᴏɴɢ ᴛʜᴇᴍ");
         lore.add("  &7▪ Phòng thủ: &#74B9FFGiảm " + df.format(red) + "% ST");
-        lore.add("  &7▪ Sinh lực: &#7BED9F+" + df.format(hp) + " HP &8(&7+2 HP/sao&8)");
+        lore.add("  &7▪ Sinh lực: &#7BED9F+" + df.format(hp) + " HP &8(&7+" + df.format(hpPerStar) + " HP/sao&8)");
         lore.add("  &7▪ Sát thương: &7+0%");
         if (hasSpeed) {
             lore.add("  &7▪ Hiệu ứng: &#55EFC4Speed I vĩnh viễn");
@@ -405,10 +392,10 @@ public class TitleGuiManager {
             String path = "nocturne_emperor".equals(normId)
                     ? "ultimate-quests.nocturne-emperor."
                     : "ultimate-quests.eclipse-monarch.";
-            int reqT = plugin.getConfig().getInt(path + "totems", "nocturne_emperor".equals(normId) ? 15 : 30);
-            int reqB = plugin.getConfig().getInt(path + "blocks", "nocturne_emperor".equals(normId) ? 25000 : 50000);
-            int reqM = plugin.getConfig().getInt(path + "meteors", "nocturne_emperor".equals(normId) ? 40 : 80);
-            int reqK = plugin.getConfig().getInt(path + "kills", "nocturne_emperor".equals(normId) ? 80 : 150);
+            int reqT = plugin.getConfig().getInt(path + "totems", "nocturne_emperor".equals(normId) ? 120 : 250);
+            int reqB = plugin.getConfig().getInt(path + "blocks", "nocturne_emperor".equals(normId) ? 200000 : 450000);
+            int reqM = plugin.getConfig().getInt(path + "meteors", "nocturne_emperor".equals(normId) ? 500 : 1500);
+            int reqK = plugin.getConfig().getInt(path + "kills", "nocturne_emperor".equals(normId) ? 600 : 1500);
 
             lore.add("  &7▪ Totem: &#FDCB6E" + nf.format(totems) + "&8/&7" + nf.format(reqT)
                     + " " + buildProgressBar(totems, reqT, 8, "&#FDCB6E", "&8"));
@@ -475,7 +462,7 @@ public class TitleGuiManager {
 
     private String buildPageDots(int currentPage) {
         StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= 4; i++) {
+        for (int i = 1; i <= TOTAL_PAGES; i++) {
             if (i > 1) {
                 sb.append(" ");
             }
@@ -535,64 +522,6 @@ public class TitleGuiManager {
         } catch (Exception ignored) {
         }
         return 0;
-    }
-
-    private double getHpPreview(String normId) {
-        return switch (normId.toLowerCase(Locale.ROOT)) {
-            case "vip" -> 14.0;
-            case "mvp" -> 20.0;
-            case "legendary" -> 28.0;
-            case "god" -> 36.0;
-            case "celestial" -> 44.0;
-            case "cosmic" -> 52.0;
-            case "void" -> 64.0;
-            case "hunter", "digger" -> 12.0;
-            case "slayer", "excavator" -> 22.0;
-            case "executioner", "worldbreaker" -> 30.0;
-            case "starcaller" -> 38.0;
-            case "duelist" -> 40.0;
-            case "bloodlust" -> 42.0;
-            case "brawler" -> 24.0;
-            case "wardenbane" -> 36.0;
-            case "meteorlord" -> 46.0;
-            case "unyielding" -> 44.0;
-            case "titan" -> 56.0;
-            case "sovereign" -> 60.0;
-            case "abyssal" -> 66.0;
-            case "runeforged" -> 70.0;
-            case "nocturne_emperor" -> 95.0;
-            case "eclipse_monarch" -> 120.0;
-            default -> 12.0;
-        };
-    }
-
-    private double getReductionPreview(String normId) {
-        return switch (normId.toLowerCase(Locale.ROOT)) {
-            case "vip" -> 40.0;
-            case "mvp" -> 45.0;
-            case "legendary" -> 50.0;
-            case "god" -> 55.0;
-            case "celestial" -> 60.0;
-            case "cosmic" -> 66.0;
-            case "void" -> 72.0;
-            case "hunter", "digger" -> 40.0;
-            case "slayer", "excavator" -> 46.0;
-            case "executioner", "worldbreaker" -> 52.0;
-            case "starcaller" -> 58.0;
-            case "duelist" -> 58.0;
-            case "bloodlust" -> 60.0;
-            case "brawler" -> 50.0;
-            case "wardenbane" -> 58.0;
-            case "meteorlord" -> 62.0;
-            case "unyielding" -> 70.0;
-            case "titan" -> 68.0;
-            case "sovereign" -> 70.0;
-            case "abyssal" -> 74.0;
-            case "runeforged" -> 68.0;
-            case "nocturne_emperor" -> 80.0;
-            case "eclipse_monarch" -> 85.0;
-            default -> 40.0;
-        };
     }
 
     private String nullSafe(String s, String fallback) {
