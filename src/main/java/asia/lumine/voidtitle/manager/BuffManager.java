@@ -15,6 +15,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.potion.PotionEffect;
@@ -43,50 +45,77 @@ public class BuffManager {
     private static final Pattern HEX_AMP = Pattern.compile("&#([A-Fa-f0-9]{6})");
     private static final long SAVE_COOLDOWN_MS = 5000L;
     private static final double MIN_DAMAGE = 0.2;
-    private static final double MAX_DR_PERCENT = 88.0;
+    private static final double DEFAULT_MAX_DR_PERCENT = 88.0;
 
     private static final Set<String> RANK_TITLES = Set.of("vip", "mvp", "legendary", "god", "celestial", "cosmic", "void");
     private static final List<String> RANK_PRIORITY = List.of("void", "cosmic", "celestial", "god", "legendary", "mvp", "vip");
 
     public static final List<TitleMeta> CATALOG = List.of(
-            // 7 Rank
-            new TitleMeta("vip", "&#F9CA24&l『 &#FFE066&lᴠɪᴘ &#F9CA24&l』", "&#FFE066&lᴠɪᴘ", Material.GOLD_INGOT, 14, 40, false, ReqType.RANK, 0, "Sở hữu Rank VIP"),
-            new TitleMeta("mvp", "&#22A6B3&l『 &#7ED6DF&lᴍᴠᴘ &#22A6B3&l』", "&#7ED6DF&lᴍᴠᴘ", Material.DIAMOND, 20, 45, false, ReqType.RANK, 0, "Sở hữu Rank MVP"),
-            new TitleMeta("legendary", "&#F0932B&l『 &#FFBE76&lʟᴇɢᴇɴᴅ &#F0932B&l』", "&#FFBE76&lʟᴇɢᴇɴᴅ", Material.BLAZE_POWDER, 28, 50, false, ReqType.RANK, 0, "Sở hữu Rank LEGEND"),
-            new TitleMeta("god", "&#EB4D4B&l『 &#FF7979&lɢᴏᴅ &#EB4D4B&l』", "&#FF7979&lɢᴏᴅ", Material.NETHERITE_SWORD, 36, 55, false, ReqType.RANK, 0, "Sở hữu Rank GOD"),
-            new TitleMeta("celestial", "&#00CEC9&l『 &#81ECEC&lᴄᴇʟᴇѕᴛɪᴀʟ &#00CEC9&l』", "&#81ECEC&lᴄᴇʟᴇѕᴛɪᴀʟ", Material.BEACON, 44, 60, true, ReqType.RANK, 0, "Sở hữu Rank CELESTIAL"),
-            new TitleMeta("cosmic", "&#E26021&l『 &#FF9F43&lᴄᴏѕᴍɪᴄ &#E26021&l』", "&#FF9F43&lᴄᴏѕᴍɪᴄ", Material.DRAGON_EGG, 52, 66, true, ReqType.RANK, 0, "Sở hữu Rank COSMIC"),
-            new TitleMeta("void", "&#9B59B6&l『 &#D980FA&lᴠᴏɪᴅ &#E056FD✦ &#9B59B6&l』", "&#D980FA&lᴠᴏɪᴅ &d✦", Material.DRAGON_HEAD, 64, 72, false, ReqType.RANK, 0, "Sở hữu Rank VOID"),
-            // 7 Dễ cày
-            new TitleMeta("rookie", "&#7BED9F&l『 &#2ED573ᴋʜᴏɪ ɴɢʜɪᴇᴘ &#7BED9F&l』", "&#2ED573&lᴋʜᴏɪ ɴɢʜɪᴇᴘ", Material.WOODEN_PICKAXE, 6, 24, false, ReqType.BLOCKS, 100, "Đào 100 Block"),
-            new TitleMeta("novice_miner", "&#70A1FF&l『 &#1E90FFᴛʜᴏ ᴍᴏ &#70A1FF&l』", "&#1E90FF&lᴛʜᴏ ᴍᴏ", Material.IRON_PICKAXE, 8, 30, false, ReqType.BLOCKS, 250, "Đào 250 Block"),
-            new TitleMeta("firstblood", "&#FF9F43&l『 &#FF5252ᴋʜᴀɪ ᴅᴀᴏ &#FF9F43&l』", "&#FF5252&lᴋʜᴀɪ ᴅᴀᴏ", Material.STONE_SWORD, 8, 28, false, ReqType.KILLS, 1, "Hạ gục 1 người chơi"),
-            new TitleMeta("fighter", "&#FF6B81&l『 &#FF4757ᴄʜɪᴇɴ ʙɪɴʜ &#FF6B81&l』", "&#FF4757&lᴄʜɪᴇɴ ʙɪɴʜ", Material.IRON_SWORD, 10, 34, false, ReqType.KILLS, 5, "Hạ gục 5 người chơi"),
-            new TitleMeta("survivor", "&#FFEAA7&l『 &#FDCB6Eʙᴀᴛ ᴋʜᴜᴀᴛ &#FFEAA7&l』", "&#FDCB6E&lʙᴀᴛ ᴋʜᴜᴀᴛ", Material.TOTEM_OF_UNDYING, 12, 36, false, ReqType.TOTEMS, 1, "Sử dụng 1 Totem"),
-            new TitleMeta("stargazer", "&#A29BFE&l『 &#6C5CE7ᴛɪɴʜ ᴠᴀɴ &#A29BFE&l』", "&#A29BFE&lᴛɪɴʜ ᴠᴀɴ", Material.FIREWORK_STAR, 16, 40, false, ReqType.METEORS, 5, "Đào 5 Thiên Thạch"),
-            new TitleMeta("resilient", "&#FFD32A&l『 &#FFA801ᴋɪᴇɴ ᴄᴜᴏɴɢ &#FFD32A&l』", "&#FFD32A&lᴋɪᴇɴ ᴄᴜᴏɴɢ", Material.SHIELD, 24, 52, false, ReqType.TOTEMS, 5, "Sử dụng 5 Totem"),
-            // 7 Trung cấp
-            new TitleMeta("digger", "&#55EFC4&l『 &#00B894ᴅᴀᴏ ᴠᴀɴɢ &#55EFC4&l』", "&#00B894&lᴅᴀᴏ ᴠᴀɴɢ", Material.GOLDEN_PICKAXE, 12, 40, false, ReqType.BLOCKS, 500, "Đào 500 Block"),
-            new TitleMeta("excavator", "&#0984E3&l『 &#74B9FFᴘʜᴀ ɴᴜɪ &#0984E3&l』", "&#74B9FF&lᴘʜᴀ ɴᴜɪ", Material.DIAMOND_PICKAXE, 22, 46, false, ReqType.BLOCKS, 2500, "Đào 2,500 Block"),
-            new TitleMeta("worldbreaker", "&#00B894&l『 &#FFEAA7ᴅɪᴇᴛ ᴛʜᴇ &#00B894&l』", "&#00B894&lᴅɪᴇᴛ ᴛʜᴇ", Material.NETHERITE_PICKAXE, 30, 52, false, ReqType.BLOCKS, 10000, "Đào 10,000 Block"),
-            new TitleMeta("hunter", "&#E17055&l『 &#FAB1A0ᴛʜᴏ ѕᴀɴ &#E17055&l』", "&#E17055&lᴛʜᴏ ѕᴀɴ", Material.CROSSBOW, 12, 40, false, ReqType.KILLS, 10, "Hạ gục 10 người chơi"),
-            new TitleMeta("slayer", "&#D63031&l『 &#FF7675ѕᴀᴛ ᴛʜᴀɴ &#D63031&l』", "&#FF7675&lѕᴀᴛ ᴛʜᴀɴ", Material.DIAMOND_SWORD, 22, 46, false, ReqType.KILLS, 50, "Hạ gục 50 người chơi"),
-            new TitleMeta("executioner", "&#C0392B&l『 &#FF4757ᴅᴏ ᴛᴇ &#C0392B&l』", "&#FF4757&lᴅᴏ ᴛᴇ", Material.NETHERITE_AXE, 30, 52, false, ReqType.KILLS, 150, "Hạ gục 150 người chơi"),
-            new TitleMeta("unyielding", "&#FDCB6E&l『 &#E17055ʙᴀᴛ ᴛᴜ &#FDCB6E&l』", "&#FDCB6E&lʙᴀᴛ ᴛᴜ", Material.GOLDEN_APPLE, 44, 70, false, ReqType.TOTEMS, 10, "Sử dụng 10 Totem"),
-            // 5 Danh hiệu gốc khôi phục
-            new TitleMeta("brawler", "&#E67E22&l『 &#F39C12ᴠᴏ ѕɪ &#E67E22&l』", "&#F39C12&lᴠᴏ ѕɪ", Material.IRON_AXE, 24, 50, false, ReqType.SPECIAL, 0, "Nhiệm vụ đặc biệt"),
-            new TitleMeta("wardenbane", "&#16A085&l『 &#48C9B0ᴅɪᴇᴛ ᴡᴀʀᴅᴇɴ &#16A085&l』", "&#48C9B0&lᴅɪᴇᴛ ᴡᴀʀᴅᴇɴ", Material.SCULK_CATALYST, 36, 58, false, ReqType.SPECIAL, 0, "Nhiệm vụ đặc biệt"),
-            new TitleMeta("duelist", "&#3498DB&l『 &#85C1E9ǫᴜʏᴇᴛ ᴅᴀᴜ &#3498DB&l』", "&#85C1E9&lǫᴜʏᴇᴛ ᴅᴀᴜ", Material.TRIDENT, 40, 58, false, ReqType.SPECIAL, 0, "Nhiệm vụ đặc biệt"),
-            new TitleMeta("sovereign", "&#F1C40F&l『 &#FFEAA7ᴅᴇ ᴠᴜᴏɴɢ &#F1C40F&l』", "&#FFEAA7&lᴅᴇ ᴠᴜᴏɴɢ", Material.NETHERITE_HELMET, 60, 70, false, ReqType.SPECIAL, 0, "Danh hiệu Cao Quý"),
-            new TitleMeta("abyssal", "&#4A235A&l『 &#AF7AC5ᴠᴜᴄ ᴛʜᴀᴍ &#4A235A&l』", "&#AF7AC5&lᴠᴜᴄ ᴛʜᴀᴍ", Material.OBSIDIAN, 66, 74, false, ReqType.SPECIAL, 0, "Danh hiệu Vực Thẳm"),
-            // 7 Cao cấp & Cổ ngữ
-            new TitleMeta("bloodlust", "&#B33939&l『 &#FF5252ʜᴜʏᴇᴛ ᴍᴀ &#B33939&l』", "&#FF5252&lʜᴜʏᴇᴛ ᴍᴀ", Material.WITHER_ROSE, 42, 60, false, ReqType.KILLS, 250, "Hạ gục 250 người chơi"),
-            new TitleMeta("starcaller", "&#6C5CE7&l『 &#A29BFEᴛʀɪᴇᴜ ᴛɪɴʜ &#6C5CE7&l』", "&#A29BFE&lᴛʀɪᴇᴜ ᴛɪɴʜ", Material.ENDER_PEARL, 38, 58, false, ReqType.METEORS, 25, "Đào 25 Thiên Thạch"),
-            new TitleMeta("meteorlord", "&#E26021&l『 &#FDCB6Eᴛʜɪᴇɴ ᴛʜᴀᴄʜ &#E26021&l』", "&#FDCB6E&lᴛʜɪᴇɴ ᴛʜᴀᴄʜ", Material.MAGMA_CREAM, 46, 62, false, ReqType.METEORS, 85, "Đào 85 Thiên Thạch"),
-            new TitleMeta("runeforged", "&#8E44AD&l『 &#F368E0ᴄᴏ ɴɢᴜ &#8E44AD&l』", "&#F368E0&lᴄᴏ ɴɢᴜ", Material.ECHO_SHARD, 70, 68, false, ReqType.SHARDS_CRAFT, 50, "Chế tạo bằng 50 Mảnh Cổ Ngữ"),
-            new TitleMeta("titan", "&#E67E22&l『 &#F1C40Fᴄᴜ ᴛʜᴀɴ &#E67E22&l』", "&#F1C40F&lᴄᴜ ᴛʜᴀɴ", Material.ENCHANTED_GOLDEN_APPLE, 56, 68, false, ReqType.TOTEMS, 25, "Sử dụng 25 Totem"),
-            new TitleMeta("nocturne_emperor", "&#5F27CD&l『 &#C56CF0ᴅᴀ ᴅᴇ &#5F27CD&l』", "&#C56CF0&lᴅᴀ ᴅᴇ", Material.CHORUS_FRUIT, 95, 80, true, ReqType.SPECIAL, 0, "Danh hiệu Độc Quyền / Admin"),
-            new TitleMeta("eclipse_monarch", "&#FF5252&l『 &#FFB142ɴʜᴀᴛ ᴛʜᴜᴄ &#FF5252&l』", "&#FFB142&lɴʜᴀᴛ ᴛʜᴜᴄ", Material.NETHER_STAR, 120, 85, true, ReqType.SPECIAL, 0, "Danh hiệu Tối Thượng / Admin")
+            // === 7 RANK (Gradient mượt, giữ nguyên ID & quyền) ===
+            new TitleMeta("vip", "&#F6B93B&l『 &#FFE066&lᴠɪᴘ &#F6B93B&l』", "&#F6B93B&lᴠ&#FFE066&lɪ&#FFF2B2&lᴘ", Material.GOLD_INGOT, 16, 40, false, ReqType.RANK, 0, "Sở hữu Rank VIP"),
+            new TitleMeta("mvp", "&#0A7E8C&l『 &#48DBFB&lᴍᴠᴘ &#0A7E8C&l』", "&#0A7E8C&lᴍ&#22A6B3&lᴠ&#7ED6DF&lᴘ", Material.DIAMOND, 24, 46, false, ReqType.RANK, 0, "Sở hữu Rank MVP"),
+            new TitleMeta("legendary", "&#D35400&l『 &#F39C12&lʟᴇɢ&#FFBE76&lᴇɴᴅ &#D35400&l』", "&#D35400&lʟᴇ&#F39C12&lɢᴇ&#FFBE76&lɴᴅ", Material.BLAZE_POWDER, 34, 52, false, ReqType.RANK, 0, "Sở hữu Rank LEGEND"),
+            new TitleMeta("god", "&#B33939&l『 &#EB4D4B&lɢ&#FF7979&lᴏᴅ &#B33939&l』", "&#B33939&lɢ&#EB4D4B&lᴏ&#FF7979&lᴅ", Material.NETHERITE_SWORD, 44, 58, false, ReqType.RANK, 0, "Sở hữu Rank GOD"),
+            new TitleMeta("celestial", "&#00A8A8&l『 &#00CEC9&lᴄᴇʟᴇ&#81ECEC&lѕᴛɪᴀʟ &#00A8A8&l』", "&#00A8A8&lᴄᴇʟᴇ&#00CEC9&lѕᴛ&#81ECEC&lɪᴀʟ", Material.BEACON, 54, 63, true, ReqType.RANK, 0, "Sở hữu Rank CELESTIAL"),
+            new TitleMeta("cosmic", "&#C0392B&l『 &#E67E22&lᴄᴏ&#FFBE76&lѕᴍɪᴄ &#C0392B&l』", "&#C0392B&lᴄᴏ&#E67E22&lѕᴍ&#FFBE76&lɪᴄ", Material.DRAGON_EGG, 66, 69, true, ReqType.RANK, 0, "Sở hữu Rank COSMIC"),
+            new TitleMeta("void", "&#5B2C6F&l『 &#9B59B6&lᴠᴏ&#D980FA&lɪᴅ &#E056FD✦ &#5B2C6F&l』", "&#6C3483&lᴠ&#9B59B6&lᴏ&#D980FA&lɪ&#E056FD&lᴅ &d✦", Material.DRAGON_HEAD, 80, 75, true, ReqType.RANK, 0, "Sở hữu Rank VOID"),
+            // === 9 ĐÀO BLOCK (Tăng độ khó: 500 -> 500,000) ===
+            new TitleMeta("rookie", "&#2ED573&l『 &#7BED9F&lᴋʜᴏɪ ɴɢʜɪᴇᴘ &#2ED573&l』", "&#2ED573&lᴋʜᴏɪ &#7BED9F&lɴɢʜɪᴇᴘ", Material.WOODEN_PICKAXE, 8, 26, false, ReqType.BLOCKS, 500, "Đào 500 Block"),
+            new TitleMeta("novice_miner", "&#1E90FF&l『 &#70A1FF&lᴛʜᴏ ᴍᴏ &#1E90FF&l』", "&#1E90FF&lᴛʜᴏ &#70A1FF&lᴍᴏ", Material.STONE_PICKAXE, 12, 32, false, ReqType.BLOCKS, 2000, "Đào 2,000 Block"),
+            new TitleMeta("digger", "&#00B894&l『 &#55EFC4&l⛏ ᴅᴀᴏ ᴠᴀɴɢ &#00B894&l』", "&#00B894&l⛏ ᴅᴀᴏ &#55EFC4&lᴠᴀɴɢ", Material.GOLDEN_PICKAXE, 18, 38, false, ReqType.BLOCKS, 5000, "Đào 5,000 Block"),
+            new TitleMeta("excavator", "&#0984E3&l『 &#74B9FF&l⛏ ᴘʜᴀ ɴᴜɪ &#0984E3&l』", "&#0984E3&l⛏ ᴘʜᴀ &#74B9FF&lɴᴜɪ", Material.IRON_PICKAXE, 26, 45, false, ReqType.BLOCKS, 15000, "Đào 15,000 Block"),
+            new TitleMeta("worldbreaker", "&#00B894&l『 &#55EFC4&lᴅɪᴇᴛ &#FFEAA7&lᴛʜᴇ &#00B894&l』", "&#00B894&lᴅɪᴇᴛ &#FFEAA7&lᴛʜᴇ", Material.DIAMOND_PICKAXE, 36, 52, false, ReqType.BLOCKS, 40000, "Đào 40,000 Block"),
+            new TitleMeta("core_digger", "&#2C3E50&l『 &#7F8C8D&l⛏ ᴋʜᴏᴀɴ &#00CEC9&lʟᴏɪ &#2C3E50&l』", "&#7F8C8D&lᴋʜᴏᴀɴ &#00CEC9&lʟᴏɪ", Material.NETHERITE_PICKAXE, 46, 58, false, ReqType.BLOCKS, 80000, "Đào 80,000 Block"),
+            new TitleMeta("earthshaker", "&#B7950B&l『 &#F1C40F&lᴅɪᴀ &#F39C12&lᴄʜᴀɴ &#B7950B&l』", "&#B7950B&lᴅɪᴀ &#F1C40F&lᴄʜ&#F39C12&lᴀɴ", Material.DEEPSLATE_DIAMOND_ORE, 56, 63, false, ReqType.BLOCKS, 150000, "Đào 150,000 Block"),
+            new TitleMeta("abyss_miner", "&#1B4F72&l『 &#2980B9&lᴍᴏ &#48C9B0&lᴠᴜᴄ &#1B4F72&l』", "&#2980B9&lᴍᴏ &#48C9B0&lᴠᴜᴄ", Material.REINFORCED_DEEPSLATE, 68, 68, false, ReqType.BLOCKS, 300000, "Đào 300,000 Block"),
+            new TitleMeta("planet_breaker", "&#16A085&l『 &#1ABC9C&lᴘʜᴀ &#F1C40F&lʜᴀɴʜ ᴛɪɴʜ &#16A085&l』", "&#1ABC9C&lᴘʜᴀ &#FFEAA7&lʜᴀɴʜ ᴛɪɴʜ", Material.ANCIENT_DEBRIS, 82, 72, true, ReqType.BLOCKS, 500000, "Đào 500,000 Block"),
+            // === 10 HẠ GỤC (Tăng độ khó: 5 -> 3,500) ===
+            new TitleMeta("firstblood", "&#E55039&l『 &#FF7979&lᴋʜᴀɪ ᴅᴀᴏ &#E55039&l』", "&#E55039&lᴋʜᴀɪ &#FF7979&lᴅᴀᴏ", Material.STONE_SWORD, 10, 28, false, ReqType.KILLS, 5, "Hạ gục 5 người chơi"),
+            new TitleMeta("fighter", "&#FF4757&l『 &#FF6B81&lᴄʜɪᴇɴ ʙɪɴʜ &#FF4757&l』", "&#FF4757&lᴄʜɪᴇɴ &#FF6B81&lʙɪɴʜ", Material.IRON_SWORD, 14, 34, false, ReqType.KILLS, 25, "Hạ gục 25 người chơi"),
+            new TitleMeta("hunter", "&#D35400&l『 &#E17055&lᴛʜᴏ &#FAB1A0&lѕᴀɴ &#D35400&l』", "&#E17055&lᴛʜᴏ &#FAB1A0&lѕᴀɴ", Material.CROSSBOW, 20, 41, false, ReqType.KILLS, 60, "Hạ gục 60 người chơi"),
+            new TitleMeta("slayer", "&#C0392B&l『 &#E74C3C&l⚔ ѕᴀᴛ &#FF7675&lᴛʜᴀɴ &#C0392B&l』", "&#E74C3C&l⚔ ѕᴀᴛ &#FF7675&lᴛʜᴀɴ", Material.DIAMOND_SWORD, 28, 48, false, ReqType.KILLS, 150, "Hạ gục 150 người chơi"),
+            new TitleMeta("executioner", "&#922B21&l『 &#C0392B&l⚔ ᴅᴏ &#FF4757&lᴛᴇ &#922B21&l』", "&#C0392B&l⚔ ᴅᴏ &#FF4757&lᴛᴇ", Material.NETHERITE_AXE, 38, 54, false, ReqType.KILLS, 300, "Hạ gục 300 người chơi"),
+            new TitleMeta("bloodlust", "&#7B241C&l『 &#B33939&lʜᴜʏᴇᴛ &#FF5252&lᴍᴀ &#7B241C&l』", "&#B33939&lʜᴜʏᴇᴛ &#FF5252&lᴍᴀ", Material.WITHER_ROSE, 48, 60, false, ReqType.KILLS, 500, "Hạ gục 500 người chơi"),
+            new TitleMeta("reaper", "&#641E16&l『 &#C0392B&l☠ ᴛᴜ &#E74C3C&lᴛʜᴀɴ &#641E16&l』", "&#C0392B&l☠ ᴛᴜ &#E74C3C&lᴛʜᴀɴ", Material.NETHERITE_HOE, 58, 65, false, ReqType.KILLS, 800, "Hạ gục 800 người chơi"),
+            new TitleMeta("warlord", "&#922B21&l『 &#E67E22&lᴄʜɪᴇɴ &#F1C40F&lᴛᴜᴏɴɢ &#922B21&l』", "&#E67E22&lᴄʜɪᴇɴ &#F1C40F&lᴛᴜᴏɴɢ", Material.NETHERITE_SWORD, 68, 69, false, ReqType.KILLS, 1200, "Hạ gục 1,200 người chơi"),
+            new TitleMeta("soul_eater", "&#4A235A&l『 &#8E44AD&lᴘʜᴇ &#FF5252&lʜᴏɴ &#4A235A&l』", "&#8E44AD&lᴘʜᴇ &#FF5252&lʜᴏɴ", Material.SOUL_LANTERN, 78, 73, true, ReqType.KILLS, 2000, "Hạ gục 2,000 người chơi"),
+            new TitleMeta("void_butcher", "&#2C0E37&l『 &#9B59B6&l☠ ᴅᴏ ᴛᴇ &#FF3838&lᴠᴏɪᴅ &#2C0E37&l』", "&#9B59B6&l☠ ᴅᴏ ᴛᴇ &#FF3838&lᴠᴏɪᴅ", Material.SKELETON_SKULL, 92, 77, true, ReqType.KILLS, 3500, "Hạ gục 3,500 người chơi"),
+            // === 7 TOTEM (Tăng độ khó: 5 -> 500) ===
+            new TitleMeta("survivor", "&#F39C12&l『 &#FFEAA7&lʙᴀᴛ ᴋʜᴜᴀᴛ &#F39C12&l』", "&#F39C12&lʙᴀᴛ &#FFEAA7&lᴋʜᴜᴀᴛ", Material.TOTEM_OF_UNDYING, 14, 38, false, ReqType.TOTEMS, 5, "Sử dụng 5 Totem"),
+            new TitleMeta("resilient", "&#E67E22&l『 &#FFD32A&lᴋɪᴇɴ ᴄᴜᴏɴɢ &#E67E22&l』", "&#E67E22&lᴋɪᴇɴ &#FFD32A&lᴄᴜᴏɴɢ", Material.SHIELD, 26, 50, false, ReqType.TOTEMS, 15, "Sử dụng 15 Totem"),
+            new TitleMeta("unyielding", "&#D35400&l『 &#FDCB6E&lʙᴀᴛ &#FFEAA7&lᴛᴜ &#D35400&l』", "&#D35400&lʙᴀᴛ &#FFEAA7&lᴛᴜ", Material.GOLDEN_APPLE, 40, 62, false, ReqType.TOTEMS, 35, "Sử dụng 35 Totem"),
+            new TitleMeta("titan", "&#B7950B&l『 &#F1C40F&lᴄᴜ &#E67E22&lᴛʜᴀɴ &#B7950B&l』", "&#F1C40F&lᴄᴜ &#E67E22&lᴛʜᴀɴ", Material.ENCHANTED_GOLDEN_APPLE, 54, 68, false, ReqType.TOTEMS, 75, "Sử dụng 75 Totem"),
+            new TitleMeta("immortal", "&#CA6F1E&l『 &#F5B041&l✦ ᴠɪɴʜ &#FFF2B2&lʜᴀɴɢ &#CA6F1E&l』", "&#F5B041&l✦ ᴠɪɴʜ &#FFF2B2&lʜᴀɴɢ", Material.GOLDEN_HELMET, 66, 72, false, ReqType.TOTEMS, 150, "Sử dụng 150 Totem"),
+            new TitleMeta("phoenix", "&#C0392B&l『 &#E67E22&lᴘʜᴜᴏɴɢ &#FFE066&lʜᴏᴀɴɢ &#C0392B&l』", "&#E67E22&lᴘʜᴜᴏɴɢ &#FFE066&lʜᴏᴀɴɢ", Material.BLAZE_ROD, 80, 76, true, ReqType.TOTEMS, 300, "Sử dụng 300 Totem"),
+            new TitleMeta("deathless", "&#7D6608&l『 &#F1C40F&l✦ ᴠᴏ &#FFFFFF&lᴛᴜ ✦ &#7D6608&l』", "&#F1C40F&l✦ ᴠᴏ &#FFFFFF&lᴛᴜ ✦", Material.TOTEM_OF_UNDYING, 96, 80, true, ReqType.TOTEMS, 500, "Sử dụng 500 Totem"),
+            // === 14 ĐÀO THIÊN THẠCH (15 -> 10,000 lõi, đồng bộ tt.sk V13) ===
+            new TitleMeta("stargazer", "&#6C5CE7&l『 &#A29BFE&lᴛɪɴʜ ᴠᴀɴ &#6C5CE7&l』", "&#6C5CE7&lᴛɪɴʜ &#A29BFE&lᴠᴀɴ", Material.FIREWORK_STAR, 16, 40, false, ReqType.METEORS, 15, "Đào 15 Thiên Thạch"),
+            new TitleMeta("meteor_scout", "&#0984E3&l『 &#74B9FF&l☄ ѕᴀɴ ᴛɪɴʜ &#0984E3&l』", "&#0984E3&l☄ ѕᴀɴ &#74B9FF&lᴛɪɴʜ", Material.AMETHYST_SHARD, 22, 44, false, ReqType.METEORS, 40, "Đào 40 Thiên Thạch"),
+            new TitleMeta("starcaller", "&#5F27CD&l『 &#A29BFE&l✦ ᴛʀɪᴇᴜ &#C56CF0&lᴛɪɴʜ &#5F27CD&l』", "&#5F27CD&l✦ ᴛʀɪᴇᴜ &#C56CF0&lᴛɪɴʜ", Material.ENDER_PEARL, 30, 50, false, ReqType.METEORS, 85, "Đào 85 Thiên Thạch"),
+            new TitleMeta("meteorlord", "&#E26021&l『 &#FDCB6E&l☄ ᴛʜɪᴇɴ ᴛʜᴀᴄʜ &#E26021&l』", "&#E26021&l☄ ᴛʜɪᴇɴ &#FDCB6E&lᴛʜᴀᴄʜ", Material.MAGMA_CREAM, 38, 55, false, ReqType.METEORS, 150, "Đào 150 Thiên Thạch"),
+            new TitleMeta("comet_hunter", "&#00A8FF&l『 &#00CEC9&l☄ ѕᴀᴏ &#81ECEC&lʙᴀɴɢ &#00A8FF&l』", "&#00A8FF&l☄ ѕᴀᴏ &#81ECEC&lʙᴀɴɢ", Material.PRISMARINE_SHARD, 46, 59, false, ReqType.METEORS, 250, "Đào 250 Thiên Thạch"),
+            new TitleMeta("meteor_breaker", "&#D35400&l『 &#E67E22&lᴘʜᴀ &#FFE066&lᴛɪɴʜ &#D35400&l』", "&#D35400&lᴘʜᴀ &#FFE066&lᴛɪɴʜ", Material.FIRE_CHARGE, 54, 63, false, ReqType.METEORS, 400, "Đào 400 Thiên Thạch"),
+            new TitleMeta("astral_knight", "&#8E44AD&l『 &#D980FA&l✦ ᴛɪɴʜ &#F8A5C2&lᴋʏ &#8E44AD&l』", "&#8E44AD&l✦ ᴛɪɴʜ &#F8A5C2&lᴋʏ", Material.CRYING_OBSIDIAN, 62, 66, false, ReqType.METEORS, 650, "Đào 650 Thiên Thạch"),
+            new TitleMeta("nebula_warden", "&#1E3799&l『 &#4A69BD&lᴛɪɴʜ &#82CCDD&lᴠᴜᴄ &#1E3799&l』", "&#4A69BD&lᴛɪɴʜ &#82CCDD&lᴠᴜᴄ", Material.RESPAWN_ANCHOR, 70, 69, false, ReqType.METEORS, 1000, "Đào 1,000 Thiên Thạch"),
+            new TitleMeta("supernova", "&#C0392B&l『 &#F39C12&l☄ ѕɪᴇᴜ &#FFEAA7&lᴛᴀɴ ᴛɪɴʜ &#C0392B&l』", "&#C0392B&l☄ ѕɪᴇᴜ &#F39C12&lᴛᴀɴ &#FFEAA7&lᴛɪɴʜ", Material.GLOWSTONE, 78, 72, true, ReqType.METEORS, 1500, "Đào 1,500 Thiên Thạch"),
+            new TitleMeta("star_devourer", "&#6C5CE7&l『 &#BE2EDD&lᴘʜᴇ &#FF7979&lᴛɪɴʜ &#6C5CE7&l』", "&#6C5CE7&lᴘʜᴇ &#BE2EDD&lᴛɪɴʜ", Material.ENDER_EYE, 86, 75, true, ReqType.METEORS, 2200, "Đào 2,200 Thiên Thạch"),
+            new TitleMeta("galaxy_crusher", "&#2E86DE&l『 &#9B59B6&l✦ ɴɢᴀɴ &#48DBFB&lʜᴀ &#2E86DE&l』", "&#2E86DE&l✦ ɴɢᴀɴ &#9B59B6&lʜ&#48DBFB&lᴀ", Material.LODESTONE, 94, 77, true, ReqType.METEORS, 3200, "Đào 3,200 Thiên Thạch"),
+            new TitleMeta("cosmic_miner", "&#E17055&l『 &#FDCB6E&l⛏ ᴠᴜ &#00CEC9&lᴛʀᴜ &#E17055&l』", "&#E17055&l⛏ ᴠᴜ &#FDCB6E&lᴛ&#00CEC9&lʀᴜ", Material.AMETHYST_CLUSTER, 104, 79, true, ReqType.METEORS, 4500, "Đào 4,500 Thiên Thạch"),
+            new TitleMeta("celestial_breaker", "&#00A8A8&l『 &#81ECEC&lᴛʜɪᴇɴ &#FFEAA7&lᴄᴜɴɢ &#00A8A8&l』", "&#00A8A8&lᴛʜɪᴇɴ &#81ECEC&lᴄ&#FFEAA7&lᴜɴɢ", Material.SEA_LANTERN, 116, 81, true, ReqType.METEORS, 6500, "Đào 6,500 Thiên Thạch"),
+            new TitleMeta("void_meteor_god", "&#5B2C6F&l『 &#E056FD&l☄ ᴛɪɴʜ &#FFD32A&lᴅᴇ ☄ &#5B2C6F&l』", "&#9B59B6&l☄ ᴛɪɴʜ &#E056FD&lᴅ&#FFD32A&lᴇ ☄", Material.NETHER_STAR, 135, 84, true, ReqType.METEORS, 10000, "Đào 10,000 Thiên Thạch"),
+            // === 1 CHẾ TẠO CỔ NGỮ (Tăng độ khó: 50 -> 120 mảnh) ===
+            new TitleMeta("runeforged", "&#6C3483&l『 &#D980FA&l◈ ᴄᴏ &#F368E0&lɴɢᴜ ◈ &#6C3483&l』", "&#8E44AD&l◈ ᴄᴏ &#D980FA&lɴ&#F368E0&lɢᴜ ◈", Material.ECHO_SHARD, 88, 72, true, ReqType.SHARDS_CRAFT, 120, "Chế tạo bằng 120 Mảnh Cổ Ngữ"),
+            // === 10 ĐẶC BIỆT & TỐI THƯỢNG (7 cũ + 3 mới) ===
+            new TitleMeta("brawler", "&#BA4A00&l『 &#E67E22&lᴠᴏ &#F5B041&lѕɪ &#BA4A00&l』", "&#E67E22&lᴠᴏ &#F5B041&lѕɪ", Material.IRON_AXE, 28, 52, false, ReqType.SPECIAL, 0, "Nhiệm vụ đặc biệt"),
+            new TitleMeta("wardenbane", "&#0E6251&l『 &#16A085&lᴅɪᴇᴛ &#48C9B0&lᴡᴀʀᴅᴇɴ &#0E6251&l』", "&#16A085&lᴅɪᴇᴛ &#48C9B0&lᴡᴀʀᴅᴇɴ", Material.SCULK_CATALYST, 42, 60, false, ReqType.SPECIAL, 0, "Nhiệm vụ đặc biệt"),
+            new TitleMeta("duelist", "&#1F618D&l『 &#3498DB&lǫᴜʏᴇᴛ &#85C1E9&lᴅᴀᴜ &#1F618D&l』", "&#3498DB&lǫᴜʏᴇᴛ &#85C1E9&lᴅᴀᴜ", Material.TRIDENT, 46, 62, false, ReqType.SPECIAL, 0, "Nhiệm vụ đặc biệt"),
+            new TitleMeta("sovereign", "&#B7950B&l『 &#F1C40F&l♛ ᴅᴇ &#FFEAA7&lᴠᴜᴏɴɢ &#B7950B&l』", "&#F1C40F&l♛ ᴅᴇ &#FFEAA7&lᴠᴜᴏɴɢ", Material.NETHERITE_HELMET, 72, 72, true, ReqType.SPECIAL, 0, "Danh hiệu Cao Quý"),
+            new TitleMeta("abyssal", "&#4A235A&l『 &#8E44AD&lᴠᴜᴄ &#AF7AC5&lᴛʜᴀᴍ &#4A235A&l』", "&#8E44AD&lᴠᴜᴄ &#AF7AC5&lᴛʜᴀᴍ", Material.OBSIDIAN, 78, 75, true, ReqType.SPECIAL, 0, "Danh hiệu Vực Thẳm"),
+            new TitleMeta("astral_emperor", "&#5F27CD&l『 &#48DBFB&l♛ ᴛɪɴʜ &#FFD32A&lʜᴏᴀɴɢ &#5F27CD&l』", "&#48DBFB&l♛ ᴛɪɴʜ &#FFD32A&lʜᴏᴀɴɢ", Material.HEART_OF_THE_SEA, 92, 78, true, ReqType.SPECIAL, 0, "Danh hiệu Sự Kiện / Admin"),
+            new TitleMeta("chronos_king", "&#006266&l『 &#12CBC4&l❖ ᴛʜᴏɪ &#FFEAA7&lɢɪᴀɴ ❖ &#006266&l』", "&#12CBC4&l❖ ᴛʜᴏɪ &#FFEAA7&lɢɪᴀɴ ❖", Material.CLOCK, 102, 80, true, ReqType.SPECIAL, 0, "Danh hiệu Độc Quyền / Admin"),
+            new TitleMeta("nocturne_emperor", "&#4A148C&l『 &#9B59B6&l♛ ᴅᴀ &#E056FD&lᴅᴇ &#4A148C&l』", "&#9B59B6&l♛ ᴅᴀ &#E056FD&lᴅᴇ", Material.CHORUS_FRUIT, 115, 82, true, ReqType.SPECIAL, 0, "Tối Thượng: Nocturne Emperor"),
+            new TitleMeta("eclipse_monarch", "&#922B21&l『 &#FF5252&l✦ ɴʜᴀᴛ &#FFB142&lᴛʜᴜᴄ ✦ &#922B21&l』", "&#FF5252&l✦ ɴʜᴀᴛ &#FFB142&lᴛʜᴜᴄ ✦", Material.NETHER_STAR, 140, 85, true, ReqType.SPECIAL, 0, "Tối Thượng: Eclipse Monarch"),
+            new TitleMeta("void_singularity", "&#2C0E37&l『 &#8E44AD&l❖ ᴋʏ &#E056FD&lᴅɪ ᴅɪᴇᴍ ❖ &#2C0E37&l』", "&#9B59B6&l❖ ᴋʏ &#E056FD&lᴅɪ &#FFD32A&lᴅɪᴇᴍ ❖", Material.END_CRYSTAL, 160, 86, true, ReqType.SPECIAL, 0, "Danh hiệu Huyền Thoại / Admin")
     );
 
     private static final Map<String, TitleMeta> META_MAP = new LinkedHashMap<>();
@@ -134,11 +163,55 @@ public class BuffManager {
         String lower = raw.toLowerCase(Locale.ROOT).trim();
         if ("legend".equals(lower)) return "legendary";
         if ("meteor_85".equals(lower)) return "meteorlord";
+        if ("meteor_150".equals(lower)) return "meteorlord";
         return lower;
     }
 
+    private FileConfiguration cfg() {
+        return plugin.getConfig();
+    }
+
+    private double getMaxDrPercent() {
+        return Math.max(10.0, Math.min(95.0, cfg().getDouble("settings.max-dr-percent", DEFAULT_MAX_DR_PERCENT)));
+    }
+
+    private int getMaxStars() {
+        return Math.max(1, Math.min(5, cfg().getInt("star-upgrade.max-stars", 3)));
+    }
+
+    private double getHpPerStar() {
+        return Math.max(0.0, cfg().getDouble("star-upgrade.hp-per-star", 5.0));
+    }
+
+    private double getDrPerStar() {
+        return Math.max(0.0, cfg().getDouble("star-upgrade.dr-per-star", 1.5));
+    }
+
+    private int getShardsRequired() {
+        return Math.max(1, cfg().getInt("crafting.shards-required", 120));
+    }
+
+    private String overridePath(String normId, String field) {
+        return "title-overrides." + normId + "." + field;
+    }
+
     public List<TitleMeta> getCatalog() { return CATALOG; }
-    public TitleMeta getMeta(String id) { return META_MAP.get(normalizeId(id)); }
+
+    public TitleMeta getMeta(String id) {
+        String norm = normalizeId(id);
+        TitleMeta base = META_MAP.get(norm);
+        if (base == null) return null;
+        FileConfiguration c = cfg();
+        if (!c.contains("title-overrides." + norm)) return base;
+        String tag = c.getString(overridePath(norm, "tag"), base.tag());
+        String disp = c.getString(overridePath(norm, "display-name"), base.displayName());
+        double hp = c.getDouble(overridePath(norm, "hp"), base.hp());
+        double dr = c.getDouble(overridePath(norm, "dr"), base.dr());
+        boolean spd = c.getBoolean(overridePath(norm, "speed"), base.speed());
+        int req = c.getInt(overridePath(norm, "req"), base.reqAmount());
+        String reqText = c.getString(overridePath(norm, "req-text"), base.reqText());
+        return new TitleMeta(base.id(), tag, disp, base.icon(), hp, dr, spd, base.reqType(), req, reqText);
+    }
 
     private TitleDef getRegistryDef(String normId) {
         TitleDef def = plugin.getTitleRegistry().get(normId);
@@ -157,6 +230,8 @@ public class BuffManager {
 
     private double getBaseHp(String normId) {
         TitleMeta meta = getMeta(normId);
+        if ("nocturne_emperor".equals(normId)) return cfg().getDouble("ultimate-quests.nocturne-emperor.hp", meta != null ? meta.hp() : 115.0);
+        if ("eclipse_monarch".equals(normId)) return cfg().getDouble("ultimate-quests.eclipse-monarch.hp", meta != null ? meta.hp() : 140.0);
         return meta != null ? meta.hp() : 12.0;
     }
 
@@ -173,7 +248,7 @@ public class BuffManager {
     public double getHpBonus(Player p, String titleId) {
         String id = normalizeId(titleId);
         PlayerData d = p == null ? null : plugin.getDataManager().getData(p.getUniqueId());
-        return getBaseHp(id) + (getStarFor(d, id) * 2.0);
+        return getBaseHp(id) + (getStarFor(d, id) * getHpPerStar());
     }
 
     public int getProgress(PlayerData d, TitleMeta meta) {
@@ -188,6 +263,23 @@ public class BuffManager {
         };
     }
 
+    private boolean meetsUltimateQuest(PlayerData d, String normId) {
+        if (d == null || !cfg().getBoolean("ultimate-quests.auto-unlock", true)) return false;
+        String sectionKey = switch (normId) {
+            case "nocturne_emperor" -> "ultimate-quests.nocturne-emperor";
+            case "eclipse_monarch" -> "ultimate-quests.eclipse-monarch";
+            default -> null;
+        };
+        if (sectionKey == null) return false;
+        ConfigurationSection sec = cfg().getConfigurationSection(sectionKey);
+        if (sec == null) return false;
+        if (d.getTotems() < sec.getInt("totems", 999999)) return false;
+        if (d.getBlocks() < sec.getInt("blocks", 99999999)) return false;
+        if (d.getMeteors() < sec.getInt("meteors", 999999)) return false;
+        if (d.getKills() < sec.getInt("kills", 999999)) return false;
+        return true;
+    }
+
     public boolean meetsRequirement(PlayerData d, String titleId) {
         if (d == null || titleId == null) return false;
         TitleMeta meta = getMeta(titleId);
@@ -197,7 +289,8 @@ public class BuffManager {
             case BLOCKS -> d.getBlocks() >= meta.reqAmount();
             case METEORS -> d.getMeteors() >= meta.reqAmount();
             case TOTEMS -> d.getTotems() >= meta.reqAmount();
-            case RANK, SHARDS_CRAFT, SPECIAL -> false;
+            case SPECIAL -> meetsUltimateQuest(d, meta.id());
+            case RANK, SHARDS_CRAFT -> false;
         };
     }
 
@@ -206,7 +299,8 @@ public class BuffManager {
         String equipped = resolveEquippedId(victim);
         if (equipped.isEmpty() || (getMeta(equipped) == null && getRegistryDef(equipped) == null)) return 0.0;
         PlayerData d = plugin.getDataManager().getData(victim.getUniqueId());
-        return Math.min(MAX_DR_PERCENT, getBaseDr(equipped) + getStarFor(d, equipped));
+        double total = getBaseDr(equipped) + (getStarFor(d, equipped) * getDrPerStar());
+        return Math.min(getMaxDrPercent(), total);
     }
 
     public double applyDamageReduction(Player victim, double incomingDamage) {
@@ -215,9 +309,41 @@ public class BuffManager {
         return pct <= 0.0 ? incomingDamage : Math.max(MIN_DAMAGE, incomingDamage * (1.0 - (pct / 100.0)));
     }
 
+    // Giu 0.0 de an toan voi moi CombatListener (tranh cong nham % thanh sat thuong co dinh)
     public double getBonusDamage(Player attacker) { return 0.0; }
-    public double getMasteryDmg(Player p) { return 0.0; }
-    public double getMasteryHp(Player p) { return 0.0; }
+
+    public double getMasteryDmg(Player p) {
+        if (p == null) return 0.0;
+        int owned = getOwnedCount(p);
+        double best = 0.0;
+        ConfigurationSection sec = cfg().getConfigurationSection("mastery");
+        if (sec == null) return 0.0;
+        for (String key : sec.getKeys(false)) {
+            ConfigurationSection tier = sec.getConfigurationSection(key);
+            if (tier == null) continue;
+            if (owned >= tier.getInt("owned", 9999)) {
+                best = Math.max(best, tier.getDouble("dmg-percent", 0.0));
+            }
+        }
+        return best;
+    }
+
+    public double getMasteryHp(Player p) {
+        if (p == null || !cfg().getBoolean("settings.enable-mastery-hp", true)) return 0.0;
+        int owned = getOwnedCount(p);
+        double best = 0.0;
+        ConfigurationSection sec = cfg().getConfigurationSection("mastery");
+        if (sec == null) return 0.0;
+        for (String key : sec.getKeys(false)) {
+            ConfigurationSection tier = sec.getConfigurationSection(key);
+            if (tier == null) continue;
+            if (owned >= tier.getInt("owned", 9999)) {
+                best = Math.max(best, tier.getDouble("hp", 0.0));
+            }
+        }
+        return best;
+    }
+
     public boolean hasSetXV(Player p) { return false; }
 
     private LuckPerms getLuckPerms() {
@@ -395,14 +521,15 @@ public class BuffManager {
             }
         }
         String tag = equipped.isEmpty() ? "" : resolvePrettyTag(equipped);
+        double masteryHp = getMasteryHp(p);
         if (tag.isEmpty()) {
-            syncHpModifier(p, 0.0);
+            syncHpModifier(p, masteryHp);
             syncSpeedEffect(p, false);
             refreshVisualName(p, "");
             return;
         }
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
-        double bonusHp = getBaseHp(equipped) + (getStarFor(d, equipped) * 2.0);
+        double bonusHp = getBaseHp(equipped) + (getStarFor(d, equipped) * getHpPerStar()) + masteryHp;
         syncHpModifier(p, bonusHp);
         syncSpeedEffect(p, hasSpeed(equipped));
         refreshVisualName(p, tag);
@@ -430,7 +557,7 @@ public class BuffManager {
             d.setActiveTitle("");
             saveDataSafe(p, d, true);
         }
-        syncHpModifier(p, 0.0);
+        syncHpModifier(p, getMasteryHp(p));
         syncSpeedEffect(p, false);
         refreshVisualName(p, "");
         syncLuckPermsSuffix(p, "");
@@ -465,8 +592,11 @@ public class BuffManager {
         applyStats(p);
         syncLuckPermsSuffix(p, tag);
         double red = getDamageReductionPercent(p);
-        double hp = getBaseHp(id) + (getStarFor(d, id) * 2.0);
-        p.sendMessage(colorHex(PREFIX + "&aĐã trang bị " + tag + " &8(&bGiảm " + df.format(red) + "% ST &8| &a+" + df.format(hp) + " HP &8| &7+0% ST&8)"));
+        double titleHp = getBaseHp(id) + (getStarFor(d, id) * getHpPerStar());
+        double masteryHp = getMasteryHp(p);
+        String spdTxt = hasSpeed(id) ? " &8| &eSpeed I" : "";
+        String mTxt = masteryHp > 0 ? " &7(+&f" + df.format(masteryHp) + " Mastery&7)" : "";
+        p.sendMessage(colorHex(PREFIX + "&aĐã trang bị " + tag + " &8(&bGiảm " + df.format(red) + "% ST &8| &a+" + df.format(titleHp) + " HP" + mTxt + spdTxt + "&8)"));
     }
 
     public void unequip(Player p) {
@@ -507,42 +637,82 @@ public class BuffManager {
         }
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d == null) return;
+        int maxStars = getMaxStars();
         int cur = getStarFor(d, eq);
-        if (cur >= 3) {
-            p.sendMessage(colorHex(PREFIX + "&eDanh hiệu này đã đạt tối đa &6★★★&e."));
+        if (cur >= maxStars) {
+            p.sendMessage(colorHex(PREFIX + "&eDanh hiệu này đã đạt tối đa &6" + "★".repeat(maxStars) + "&e."));
             return;
         }
+        int nextStar = cur + 1;
+        if (cfg().getBoolean("star-upgrade.check-cost", true) && !isAdmin(p)) {
+            int reqK = cfg().getInt("star-upgrade.cost-per-star.kills", 60) * nextStar;
+            int reqB = cfg().getInt("star-upgrade.cost-per-star.blocks", 15000) * nextStar;
+            int reqM = cfg().getInt("star-upgrade.cost-per-star.meteors", 25) * nextStar;
+            if (d.getKills() < reqK || d.getBlocks() < reqB || d.getMeteors() < reqM) {
+                p.sendMessage(colorHex(PREFIX + "&cChưa đủ điều kiện nâng &6" + nextStar + "★&c! Cần: "
+                        + "&f" + d.getKills() + "/" + reqK + " Kill &8| "
+                        + "&f" + d.getBlocks() + "/" + reqB + " Block &8| "
+                        + "&f" + d.getMeteors() + "/" + reqM + " Thiên Thạch"));
+                return;
+            }
+        }
         Map<String, Integer> starsMap = d.getStars();
-        if (starsMap != null) starsMap.put(eq, cur + 1);
+        if (starsMap != null) starsMap.put(eq, nextStar);
         saveDataSafe(p, d, true);
         applyStats(p);
-        p.sendMessage(colorHex(PREFIX + "&aĐã nâng sao lên &e" + (cur + 1) + "/3★&a! Giảm &b" + df.format(getDamageReductionPercent(p)) + "% &asát thương."));
+        p.playSound(p.getLocation(), "entity.player.levelup", 0.7f, 1.3f);
+        p.sendMessage(colorHex(PREFIX + "&aĐã nâng lên &6" + nextStar + "/" + maxStars + "★&a! &8(&bGiảm " + df.format(getDamageReductionPercent(p)) + "% ST &8| &a+" + df.format(getHpBonus(p, eq)) + " HP&8)"));
     }
 
     public void craftSecretTitle(Player p) {
         if (p == null) return;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d == null) return;
-        int shards = d.getShards();
-        if (shards < 50) {
-            p.sendMessage(colorHex(PREFIX + "&cBạn cần 50 Mảnh Cổ Ngữ (hiện có: &e" + shards + "&c)."));
+        if (hasUnlockedTitle(p, "runeforged")) {
+            p.sendMessage(colorHex(PREFIX + "&eBạn đã sở hữu danh hiệu " + resolvePrettyTag("runeforged") + " &erồi!"));
+            equip(p, "runeforged");
             return;
         }
-        d.setShards(shards - 50);
+        int req = getShardsRequired();
+        int shards = d.getShards();
+        if (shards < req) {
+            p.sendMessage(colorHex(PREFIX + "&cBạn cần &e" + req + " &cMảnh Cổ Ngữ (hiện có: &f" + shards + "&c)."));
+            return;
+        }
+        d.setShards(shards - req);
         unlockInternal(p, "runeforged", false);
         saveDataSafe(p, d, true);
+        p.playSound(p.getLocation(), "ui.toast.challenge_complete", 0.8f, 1.1f);
         equip(p, "runeforged");
     }
 
     public void checkQuests(Player p) {
+        checkQuests(p, cfg().getBoolean("settings.notify-unlock", true));
+    }
+
+    private void checkQuests(Player p, boolean notify) {
         if (p == null) return;
         PlayerData d = plugin.getDataManager().getData(p.getUniqueId());
         if (d == null) return;
-        boolean changed = false;
+        List<TitleMeta> newlyUnlocked = new ArrayList<>();
         for (TitleMeta meta : CATALOG) {
-            if (meetsRequirement(d, meta.id()) && unlockInternal(p, meta.id(), false)) changed = true;
+            if (meetsRequirement(d, meta.id()) && unlockInternal(p, meta.id(), false)) {
+                newlyUnlocked.add(meta);
+            }
         }
-        if (changed) saveDataSafe(p, d, false);
+        if (!newlyUnlocked.isEmpty()) {
+            saveDataSafe(p, d, false);
+            if (notify) {
+                if (newlyUnlocked.size() <= 3) {
+                    for (TitleMeta m : newlyUnlocked) {
+                        p.sendMessage(colorHex(PREFIX + "&a✦ Đã mở khóa danh hiệu mới: " + m.tag() + " &7(" + m.reqText() + ")"));
+                    }
+                } else {
+                    p.sendMessage(colorHex(PREFIX + "&a✦ Đã mở khóa thêm &e" + newlyUnlocked.size() + " &adanh hiệu mới! Gõ &f/title &ađể xem."));
+                }
+                p.playSound(p.getLocation(), "entity.player.levelup", 0.6f, 1.4f);
+            }
+        }
     }
 
     public int getOwnedCount(Player p) {
@@ -578,7 +748,7 @@ public class BuffManager {
             if (allowRetry) Bukkit.getScheduler().runTaskLater(plugin, () -> syncAfterJoin(p, false), 40L);
             return;
         }
-        checkQuests(p);
+        checkQuests(p, false);
         applyStats(p);
         String eq = resolveEquippedId(p);
         if (!eq.isEmpty()) syncLuckPermsSuffix(p, resolvePrettyTag(eq));
@@ -641,7 +811,7 @@ public class BuffManager {
         if (map == null) return 0;
         Integer val = map.get(titleId);
         if (val == null) val = map.get(normalizeId(titleId));
-        return val == null ? 0 : Math.max(0, Math.min(3, val));
+        return val == null ? 0 : Math.max(0, Math.min(getMaxStars(), val));
     }
 
     private boolean collectionContainsNormalized(Collection<String> col, String normId) {
