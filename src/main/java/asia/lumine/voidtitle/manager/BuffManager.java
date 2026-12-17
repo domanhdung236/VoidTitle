@@ -1,4 +1,5 @@
 package asia.lumine.voidtitle.manager;
+
 import asia.lumine.voidtitle.VoidTitlePlugin;
 import asia.lumine.voidtitle.model.PlayerData;
 import asia.lumine.voidtitle.model.TitleDef;
