@@ -1250,6 +1250,14 @@ public class BuffManager {
         } else if (isTitleSpeedEffect(currentSpeed)) {
             p.removePotionEffect(PotionEffectType.SPEED);
         }
+
+        // Cập nhật trực tiếp tên + danh hiệu trên TAB (không cần PAPI)
+        String tag = getPlayerTag(p, activeId);
+        if (tag == null || tag.isEmpty()) {
+            p.setPlayerListName(p.getName());
+        } else {
+            p.setPlayerListName(p.getName() + " " + colorHex(tag));
+        }
     }
 
     public void clearBuffs(Player p) {
@@ -1267,6 +1275,7 @@ public class BuffManager {
         if (isTitleSpeedEffect(currentSpeed)) {
             p.removePotionEffect(PotionEffectType.SPEED);
         }
+        p.setPlayerListName(p.getName());
     }
 
     public void removeBuffs(Player p) {
