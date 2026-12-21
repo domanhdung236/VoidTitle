@@ -8,6 +8,8 @@ import asia.lumine.voidtitle.manager.BuffManager;
 import asia.lumine.voidtitle.manager.DataManager;
 import asia.lumine.voidtitle.manager.TitleRegistry;
 import asia.lumine.voidtitle.model.PlayerData;
+import asia.lumine.voidtitle.model.TitleDef;
+import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.OfflinePlayer;
@@ -35,6 +37,7 @@ public class VoidTitlePlugin extends JavaPlugin {
     private DataManager dataManager;
     private BuffManager buffManager;
     private TitleGuiManager guiManager;
+    private Runnable papiUnregister;
 
     @Override
     public void onEnable() {
@@ -56,6 +59,7 @@ public class VoidTitlePlugin extends JavaPlugin {
         registerCommand("vtreset", resetCmd, resetCmd);
 
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
+        hookPlaceholderAPI();
 
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (dataManager.getData(p.getUniqueId()) != null) {
@@ -97,6 +101,13 @@ public class VoidTitlePlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         Bukkit.getScheduler().cancelTasks(this);
+        if (papiUnregister != null) {
+            try {
+                papiUnregister.run();
+            } catch (Throwable ignored) {
+            }
+            papiUnregister = null;
+        }
         if (buffManager != null) {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 buffManager.clearBuffs(p);
@@ -108,6 +119,24 @@ public class VoidTitlePlugin extends JavaPlugin {
             } catch (Exception e) {
                 getLogger().warning("Loi khi luu du lieu luc tat server: " + e.getMessage());
             }
+        }
+    }
+
+    private void hookPlaceholderAPI() {
+        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) {
+            getLogger().warning("Khong tim thay PlaceholderAPI! Cai PlaceholderAPI vao plugins/ de hien %voidtitle_tag% tren TAB.");
+            return;
+        }
+        try {
+            VoidTitleExpansion expansion = new VoidTitleExpansion(this);
+            if (expansion.register()) {
+                this.papiUnregister = expansion::unregister;
+                getLogger().info("Da ket noi PlaceholderAPI! Dung %voidtitle_tag% hoac %voidtitle_space_tag% tren TAB.");
+            } else {
+                getLogger().warning("Khong the dang ky PlaceholderAPI expansion 'voidtitle'!");
+            }
+        } catch (Throwable t) {
+            getLogger().warning("Loi khi ket noi PlaceholderAPI: " + t.getMessage());
         }
     }
 
@@ -154,6 +183,105 @@ public class VoidTitlePlugin extends JavaPlugin {
 
     public TitleGuiManager getGuiManager() {
         return guiManager;
+    }
+
+    private static class VoidTitleExpansion extends PlaceholderExpansion {
+
+        private final VoidTitlePlugin plugin;
+
+        private VoidTitleExpansion(VoidTitlePlugin plugin) {
+            this.plugin = plugin;
+        }
+
+        @Override
+        public String getIdentifier() {
+            return "voidtitle";
+        }
+
+        @Override
+        public String getAuthor() {
+            List<String> authors = plugin.getDescription().getAuthors();
+            return authors.isEmpty() ? "VoidMC" : String.join(", ", authors);
+        }
+
+        @Override
+        public String getVersion() {
+            return plugin.getDescription().getVersion();
+        }
+
+        @Override
+        public boolean persist() {
+            return true;
+        }
+
+        @Override
+        public String onRequest(OfflinePlayer offlinePlayer, String params) {
+            if (offlinePlayer == null || params == null) {
+                return "";
+            }
+            Player p = offlinePlayer.getPlayer();
+            if (p == null) {
+                return "";
+            }
+
+            BuffManager bm = plugin.getBuffManager();
+            DataManager dm = plugin.getDataManager();
+            if (bm == null || dm == null) {
+                return "";
+            }
+
+            PlayerData d = dm.getData(p.getUniqueId());
+            String activeId = bm.getValidActiveTitle(p);
+            String key = params.toLowerCase(Locale.ROOT);
+
+            return switch (key) {
+                case "tag" -> activeId.isEmpty() ? "" : bm.getPlayerTag(p, activeId);
+                case "space_tag" -> {
+                    if (activeId.isEmpty()) yield "";
+                    String tag = bm.getPlayerTag(p, activeId);
+                    yield tag.isEmpty() ? "" : " " + tag;
+                }
+                case "tag_space" -> {
+                    if (activeId.isEmpty()) yield "";
+                    String tag = bm.getPlayerTag(p, activeId);
+                    yield tag.isEmpty() ? "" : tag + " ";
+                }
+                case "tag_raw" -> {
+                    if (activeId.isEmpty()) yield "";
+                    BuffManager.TitleMeta meta = bm.getMeta(activeId);
+                    if (meta != null && meta.tag() != null) yield meta.tag();
+                    TitleDef def = plugin.getTitleRegistry().get(activeId);
+                    yield (def != null && def.baseTag() != null) ? def.baseTag() : "";
+                }
+                case "name" -> {
+                    if (activeId.isEmpty()) yield "";
+                    BuffManager.TitleMeta meta = bm.getMeta(activeId);
+                    if (meta != null && meta.displayName() != null) {
+                        yield BuffManager.colorHex(meta.displayName());
+                    }
+                    TitleDef def = plugin.getTitleRegistry().get(activeId);
+                    yield (def != null && def.displayName() != null)
+                            ? BuffManager.colorHex(def.displayName())
+                            : activeId;
+                }
+                case "id" -> activeId;
+                case "dr" -> formatOneDecimal(bm.getDamageReductionPercent(p));
+                case "hp" -> activeId.isEmpty() ? "0" : formatOneDecimal(bm.getHpBonus(p, activeId));
+                case "owned" -> String.valueOf(bm.getOwnedCount(p));
+                case "total" -> String.valueOf(Math.max(BuffManager.CATALOG.size(), plugin.getTitleRegistry().all().size()));
+                case "kills" -> d == null ? "0" : String.valueOf(d.getKills());
+                case "blocks" -> d == null ? "0" : String.valueOf(d.getBlocks());
+                case "meteors" -> d == null ? "0" : String.valueOf(d.getMeteors());
+                case "totems" -> d == null ? "0" : String.valueOf(d.getTotems());
+                case "shards" -> d == null ? "0" : String.valueOf(d.getShards());
+                default -> null;
+            };
+        }
+
+        private static String formatOneDecimal(double val) {
+            String s = String.format(Locale.US, "%.1f", val);
+            return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+        }
     }
 
     private static class ResetTitleCommand implements CommandExecutor, TabCompleter {
