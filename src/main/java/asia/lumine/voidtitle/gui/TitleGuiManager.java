@@ -20,7 +20,6 @@ import java.lang.reflect.Method;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import static asia.lumine.voidtitle.manager.BuffManager.colorHex;
@@ -81,14 +80,18 @@ public class TitleGuiManager {
         int totems = d != null ? d.getTotems() : 0;
         int shards = d != null ? d.getShards() : 0;
         int shardsReq = Math.max(1, plugin.getConfig().getInt("crafting.shards-required", 120));
+        int maxStar = Math.max(1, plugin.getConfig().getInt("star-upgrade.max-star", 3));
+
+        int totalCatalog = Math.max(BuffManager.CATALOG.size(), plugin.getTitleRegistry().all().size());
+        int ownedCount = bm.getOwnedCount(p);
 
         // Slot 4: Hồ sơ người chơi dạng đầu nhân vật
-        inv.setItem(4, buildProfileHead(p, d, kills, blocks, meteors, totems, shards, shardsReq));
+        inv.setItem(4, buildProfileHead(p, d, ownedCount, totalCatalog, kills, blocks, meteors, totems, shards, shardsReq));
 
-        // Vẽ toàn bộ danh hiệu thuộc trang hiện tại từ TitleRegistry
+        // Vẽ toàn bộ danh hiệu thuộc trang hiện tại từ TitleRegistry (chỉ chừa slot 31 ở trang 6)
         for (TitleDef def : plugin.getTitleRegistry().all()) {
-            if (def.page() == safePage && def.slot() >= 0 && def.slot() < 54 && def.slot() != 31) {
-                inv.setItem(def.slot(), buildIcon(p, d, def, kills, blocks, meteors, totems, shards, shardsReq));
+            if (def.page() == safePage && def.slot() >= 0 && def.slot() < 54 && (safePage != 6 || def.slot() != 31)) {
+                inv.setItem(def.slot(), buildIcon(p, d, def, maxStar, kills, blocks, meteors, totems, shards, shardsReq));
             }
         }
 
@@ -98,9 +101,6 @@ public class TitleGuiManager {
         }
 
         // Thanh điều hướng cố định (slot 48, 49, 50)
-        int totalCatalog = Math.max(BuffManager.CATALOG.size(), plugin.getTitleRegistry().all().size());
-        int ownedCount = bm.getOwnedCount(p);
-
         String pageLabel = switch (safePage) {
             case 2 -> "&#7BED9Fʙʟᴏᴄᴋ & ᴛᴏᴛᴇᴍ";
             case 3 -> "&#FF7675ѕᴀᴛ ᴛʜᴜ ᴘᴠᴘ";
@@ -193,21 +193,25 @@ public class TitleGuiManager {
     }
 
     private ItemStack buildProfileHead(
-            Player p, PlayerData d,
+            Player p, PlayerData d, int ownedCount, int totalCatalog,
             int kills, int blocks, int meteors, int totems, int shards, int shardsReq
     ) {
         BuffManager bm = plugin.getBuffManager();
-        String activeId = getActiveTitleSafe(d);
-        String curTag = activeId.isEmpty() ? "&7Chưa trang bị" : getDefTag(activeId);
+        String activeId = BuffManager.normalizeId(getActiveTitleSafe(d));
+        String curTag = activeId.isEmpty() ? "" : getDefTag(activeId);
+        if (curTag.isEmpty()) {
+            curTag = "&7Chưa trang bị";
+        }
         String rankId = bm.getCurrentRankId(p);
-        String rankLabel = rankId.isEmpty() ? "&7ᴍᴇᴍʙᴇʀ" : getDefTag(rankId);
+        String rankTag = rankId.isEmpty() ? "" : getDefTag(rankId);
+        String rankLabel = rankTag.isEmpty() ? "&7ᴍᴇᴍʙᴇʀ" : rankTag;
+
         double redPct = bm.getDamageReductionPercent(p);
         double titleHp = activeId.isEmpty() ? 0.0 : bm.getHpBonus(p, activeId);
         boolean speedOn = !activeId.isEmpty() && bm.hasSpeed(activeId);
 
         AttributeInstance maxHpAttr = p.getAttribute(Attribute.MAX_HEALTH);
         double totalMaxHp = maxHpAttr != null ? maxHpAttr.getValue() : 20.0;
-        int totalCatalog = Math.max(BuffManager.CATALOG.size(), plugin.getTitleRegistry().all().size());
 
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) skull.getItemMeta();
@@ -221,7 +225,7 @@ public class TitleGuiManager {
             lore.add(colorHex(LINE));
             lore.add(colorHex("&#BB8FCE❖ &7Người chơi: &f&l" + p.getName()));
             lore.add(colorHex("&#BB8FCE❖ &7Rank hiện tại: " + rankLabel));
-            lore.add(colorHex("&#BB8FCE❖ &7Bộ sưu tập: &#7BED9F" + bm.getOwnedCount(p) + "&8/&7" + totalCatalog + " &7danh hiệu"));
+            lore.add(colorHex("&#BB8FCE❖ &7Bộ sưu tập: &#7BED9F" + ownedCount + "&8/&7" + totalCatalog + " &7danh hiệu"));
             lore.add(colorHex("&#BB8FCE❖ &7Đang trang bị: " + curTag));
             lore.add("");
             lore.add(colorHex("&#81ECEC&lᴄʜɪ ѕᴏ ᴛɪᴛʟᴇ"));
@@ -281,14 +285,14 @@ public class TitleGuiManager {
     }
 
     private ItemStack buildIcon(
-            Player p, PlayerData d, TitleDef def,
+            Player p, PlayerData d, TitleDef def, int maxStar,
             int kills, int blocks, int meteors, int totems, int shards, int shardsReq
     ) {
         BuffManager bm = plugin.getBuffManager();
         String normId = BuffManager.normalizeId(def.id());
         BuffManager.TitleMeta tMeta = bm.getMeta(normId);
         String tag = getDefTag(def.id());
-        int star = getStarFor(d, def.id());
+        int star = getStarFor(d, def.id(), maxStar);
         double hpPerStar = plugin.getConfig().getDouble("star-upgrade.hp-per-star", 5.0);
         double drPerStar = plugin.getConfig().getDouble("star-upgrade.dr-per-star", 1.5);
         double maxDr = plugin.getConfig().getDouble("settings.max-dr-percent", 88.0);
@@ -320,8 +324,8 @@ public class TitleGuiManager {
         List<String> lore = new ArrayList<>();
         lore.add(LINE);
         lore.add("&7Trạng thái: " + statusBadge);
-        lore.add("&7Hiển thị: " + tag + " &f" + p.getName());
-        lore.add("&7Cấp sao: " + buildStars(star) + " &8(&f" + star + "/3&8)");
+        lore.add("&7Hiển thị: " + (tag.isEmpty() ? "&f" + p.getName() : tag + " &f" + p.getName()));
+        lore.add("&7Cấp sao: " + buildStars(star, maxStar) + " &8(&f" + star + "/" + maxStar + "&8)");
         lore.add("");
 
         if (def.page() == 1) {
@@ -371,10 +375,9 @@ public class TitleGuiManager {
         }
         lore.add(LINE);
 
-        Material iconMat = def.icon() != null ? def.icon() : Material.NAME_TAG;
-        String itemName = active
-                ? tag + " &8┃ " + displayTitle + " &#55EFC4✦"
-                : tag + " &8┃ " + displayTitle;
+        Material iconMat = (def.icon() != null && def.icon() != Material.AIR) ? def.icon() : Material.NAME_TAG;
+        String itemName = (tag.isEmpty() ? displayTitle : tag + " &8┃ " + displayTitle)
+                + (active ? " &#55EFC4✦" : "");
 
         return makeItem(iconMat, itemName, active, lore.toArray(new String[0]));
     }
@@ -388,14 +391,40 @@ public class TitleGuiManager {
                     + " " + buildProgressBar(shards, shardsReq, 10, "&#D980FA", "&8"));
             return;
         }
-        if ("void_sovereign".equals(normId) || "omnipotent_void".equals(normId)) {
-            String path = "void_sovereign".equals(normId)
-                    ? "ultimate-quests.void-sovereign."
-                    : "ultimate-quests.omnipotent-void.";
-            int defT = "void_sovereign".equals(normId) ? 300 : 500;
-            int defB = "void_sovereign".equals(normId) ? 450000 : 800000;
-            int defM = "void_sovereign".equals(normId) ? 2000 : 3500;
-            int defK = "void_sovereign".equals(normId) ? 1500 : 2500;
+
+        if ("nocturne_emperor".equals(normId) || "eclipse_monarch".equals(normId)
+                || "void_sovereign".equals(normId) || "omnipotent_void".equals(normId)) {
+            String path = switch (normId) {
+                case "nocturne_emperor" -> "ultimate-quests.nocturne-emperor.";
+                case "eclipse_monarch" -> "ultimate-quests.eclipse-monarch.";
+                case "void_sovereign" -> "ultimate-quests.void-sovereign.";
+                default -> "ultimate-quests.omnipotent-void.";
+            };
+            int defT = switch (normId) {
+                case "nocturne_emperor" -> 120;
+                case "eclipse_monarch" -> 250;
+                case "void_sovereign" -> 300;
+                default -> 500;
+            };
+            int defB = switch (normId) {
+                case "nocturne_emperor" -> 200000;
+                case "eclipse_monarch" -> 450000;
+                case "void_sovereign" -> 450000;
+                default -> 800000;
+            };
+            int defM = switch (normId) {
+                case "nocturne_emperor" -> 500;
+                case "eclipse_monarch" -> 1500;
+                case "void_sovereign" -> 2000;
+                default -> 3500;
+            };
+            int defK = switch (normId) {
+                case "nocturne_emperor" -> 600;
+                case "eclipse_monarch" -> 1500;
+                case "void_sovereign" -> 1500;
+                default -> 2500;
+            };
+            boolean defNeedSet = "void_sovereign".equals(normId) || "omnipotent_void".equals(normId);
 
             int reqT = plugin.getConfig().getInt(path + "totems", defT);
             int reqB = plugin.getConfig().getInt(path + "blocks", defB);
@@ -411,7 +440,7 @@ public class TitleGuiManager {
             lore.add("  &7▪ Kill: &#FF7675" + nf.format(kills) + "&8/&7" + nf.format(reqK)
                     + " " + buildProgressBar(kills, reqK, 8, "&#FF7675", "&8"));
 
-            if (plugin.getConfig().getBoolean(path + "require-set-14", true)) {
+            if (plugin.getConfig().getBoolean(path + "require-set-14", defNeedSet)) {
                 lore.add("  &7▪ Set 14: " + (plugin.getBuffManager().hasSetXV(p) ? "&#55EFC4✔ Đã có" : "&#FF7675✖ Chưa có"));
             }
             return;
@@ -457,10 +486,10 @@ public class TitleGuiManager {
         return sb.append(" &f").append(pct).append("%").toString();
     }
 
-    private String buildStars(int star) {
-        int clamped = Math.max(0, Math.min(3, star));
+    private String buildStars(int star, int maxStar) {
+        int clamped = Math.max(0, Math.min(maxStar, star));
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < maxStar; i++) {
             sb.append(i < clamped ? "&#FFD32A★" : "&8☆");
         }
         return sb.toString();
@@ -496,13 +525,17 @@ public class TitleGuiManager {
         try {
             Method m = d.getClass().getMethod("getActiveTitle");
             Object val = m.invoke(d);
-            return val == null ? "" : val.toString();
+            if (val == null) {
+                return "";
+            }
+            String s = val.toString().trim();
+            return (s.equalsIgnoreCase("none") || s.equalsIgnoreCase("null")) ? "" : s;
         } catch (Exception ignored) {
             return "";
         }
     }
 
-    private int getStarFor(PlayerData d, String titleId) {
+    private int getStarFor(PlayerData d, String titleId, int maxStar) {
         if (d == null || titleId == null) {
             return 0;
         }
@@ -520,10 +553,10 @@ public class TitleGuiManager {
                     entry = map.get("meteor_85");
                 }
                 if (entry instanceof Number n) {
-                    return Math.max(0, Math.min(3, n.intValue()));
+                    return Math.max(0, Math.min(maxStar, n.intValue()));
                 }
             } else if (val instanceof Number n) {
-                return Math.max(0, Math.min(3, n.intValue()));
+                return Math.max(0, Math.min(maxStar, n.intValue()));
             }
         } catch (Exception ignored) {
         }
