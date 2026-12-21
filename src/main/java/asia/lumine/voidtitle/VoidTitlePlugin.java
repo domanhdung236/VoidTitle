@@ -1,155 +1,150 @@
-package asia.lumine.voidtitle.command;
+package asia.lumine.voidtitle;
 
-import asia.lumine.voidtitle.VoidTitlePlugin;
+import asia.lumine.voidtitle.command.QuestCommand;
+import asia.lumine.voidtitle.command.ResetTitleCommand;
+import asia.lumine.voidtitle.command.TitleCommand;
+import asia.lumine.voidtitle.gui.TitleGuiManager;
+import asia.lumine.voidtitle.listener.GameListener;
 import asia.lumine.voidtitle.manager.BuffManager;
+import asia.lumine.voidtitle.manager.DataManager;
+import asia.lumine.voidtitle.manager.TitleRegistry;
+import asia.lumine.voidtitle.model.PlayerData;
 import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
-import org.bukkit.command.Command;
+import org.bukkit.GameMode;
+import org.bukkit.Particle;
 import org.bukkit.command.CommandExecutor;
-import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
+public class VoidTitlePlugin extends JavaPlugin {
 
-import static asia.lumine.voidtitle.manager.BuffManager.colorHex;
+    public static String PREFIX;
+    public static String QUEST_PREFIX;
 
-public class ResetTitleCommand implements CommandExecutor, TabCompleter {
-
-    private final VoidTitlePlugin plugin;
-
-    public ResetTitleCommand(VoidTitlePlugin plugin) {
-        this.plugin = plugin;
-    }
-
-    private String prefix() {
-        return colorHex(plugin.getConfig().getString(
-                "messages.prefix",
-                "&#5B2C6F✦ &#D980FA&lᴠᴏɪᴅ ᴛɪᴛʟᴇ &8┃ &7"
-        ));
-    }
+    private TitleRegistry titleRegistry;
+    private DataManager dataManager;
+    private BuffManager buffManager;
+    private TitleGuiManager guiManager;
 
     @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.isOp() && !sender.hasPermission("voidtitle.admin")) {
-            sender.sendMessage(prefix() + colorHex(plugin.getConfig().getString(
-                    "messages.no-permission",
-                    "&cBạn không có quyền thực hiện lệnh này!"
-            )));
-            return true;
-        }
+    public void onEnable() {
+        saveDefaultConfig();
+        loadPrefixes();
 
-        if (args.length == 0) {
-            sender.sendMessage(prefix() + colorHex("&eCách dùng:"));
-            sender.sendMessage(colorHex("  &7▪ &f/" + label + " <tên_hoặc_UUID> &8- Reset 1 người (online & offline)"));
-            sender.sendMessage(colorHex("  &7▪ &f/" + label + " all confirm &8- Reset toàn server (online & offline)"));
-            sender.sendMessage(colorHex("  &a✔ Danh hiệu nạp tiền (7 Rank + reset.keep-titles) luôn được giữ nguyên."));
-            return true;
-        }
+        this.titleRegistry = new TitleRegistry();
+        this.dataManager = new DataManager(this);
+        this.buffManager = new BuffManager(this);
+        this.guiManager = new TitleGuiManager(this);
 
-        BuffManager bm = plugin.getBuffManager();
+        TitleCommand titleCmd = new TitleCommand(this);
+        registerCommand("title", titleCmd, titleCmd);
 
-        if (args[0].equalsIgnoreCase("all")) {
-            if (args.length < 2 || !args[1].equalsIgnoreCase("confirm")) {
-                sender.sendMessage(prefix() + colorHex("&cCảnh báo! Thao tác này sẽ reset dữ liệu nhiệm vụ & danh hiệu cày của TOÀN SERVER."));
-                sender.sendMessage(prefix() + colorHex("&7Danh hiệu nạp tiền (7 Rank + reset.keep-titles) vẫn giữ nguyên."));
-                sender.sendMessage(prefix() + colorHex("&eGõ &f/" + label + " all confirm &eđể xác nhận."));
-                return true;
-            }
-            BuffManager.MassResetResult res = bm.resetAllPlayers();
-            sender.sendMessage(prefix() + colorHex("&aHoàn tất reset toàn server!"));
-            sender.sendMessage(colorHex("  &7▪ Online đã reset: &f" + res.onlineReset()));
-            sender.sendMessage(colorHex("  &7▪ Offline (cache) đã reset: &f" + res.offlineCacheReset()));
-            sender.sendMessage(colorHex("  &7▪ Offline (YAML) đã reset: &f" + res.yamlPlayersReset()
-                    + " &8(&7" + res.yamlFilesTouched() + " file&8)"));
-            sender.sendMessage(colorHex("  &a✔ Toàn bộ danh hiệu nạp tiền vẫn giữ nguyên."));
-            return true;
-        }
+        QuestCommand questCmd = new QuestCommand(this);
+        registerCommand("quest", questCmd, (questCmd instanceof TabCompleter tab) ? tab : null);
 
-        String targetArg = args[0].trim();
-        UUID targetUuid = null;
-        String targetName = targetArg;
+        ResetTitleCommand resetCmd = new ResetTitleCommand(this);
+        registerCommand("vtreset", resetCmd, resetCmd);
 
-        Player online = Bukkit.getPlayerExact(targetArg);
-        if (online != null) {
-            targetUuid = online.getUniqueId();
-            targetName = online.getName();
-        } else {
-            UUID parsed = tryParseUuid(targetArg);
-            if (parsed != null) {
-                targetUuid = parsed;
-                OfflinePlayer op = Bukkit.getOfflinePlayer(parsed);
-                if (op.getName() != null && !op.getName().isEmpty()) {
-                    targetName = op.getName();
-                }
-            } else {
-                for (OfflinePlayer op : Bukkit.getOfflinePlayers()) {
-                    if (op.getName() != null && op.getName().equalsIgnoreCase(targetArg)) {
-                        targetUuid = op.getUniqueId();
-                        targetName = op.getName();
-                        break;
-                    }
-                }
+        getServer().getPluginManager().registerEvents(new GameListener(this), this);
+
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (dataManager.getData(p.getUniqueId()) != null) {
+                buffManager.applyBuffs(p);
             }
         }
 
-        if (targetUuid == null) {
-            sender.sendMessage(prefix() + colorHex(
-                    "&cKhông tìm thấy người chơi &f" + targetArg
-                            + " &ctrong lịch sử server! (Hoặc truyền thẳng UUID)"
-            ));
-            return true;
-        }
-
-        BuffManager.ResetResult res = bm.resetPlayer(targetUuid, targetName);
-        if (res.updated()) {
-            sender.sendMessage(prefix() + colorHex("&a" + res.message()));
-            sender.sendMessage(colorHex("  &7▪ Trạng thái: " + (res.online() ? "&aONLINE" : "&7OFFLINE")
-                    + " &8| &7Memory: " + (res.memoryTouched() ? "&aOK" : "&8-")
-                    + " &8| &7YAML: " + (res.fileTouched() ? "&aOK" : "&8-")));
-            sender.sendMessage(colorHex("  &7▪ Danh hiệu nạp tiền giữ trong data: &d" + res.keptOwnedCount()
-                    + " &8(&7+ quyền LuckPerms giữ nguyên&8)"));
-        } else {
-            sender.sendMessage(prefix() + colorHex("&e" + res.message()));
-        }
-        return true;
-    }
-
-    private UUID tryParseUuid(String raw) {
-        if (raw.length() != 36) return null;
-        try {
-            return UUID.fromString(raw);
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
-    }
-
-    @Override
-    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.isOp() && !sender.hasPermission("voidtitle.admin")) {
-            return Collections.emptyList();
-        }
-        if (args.length == 1) {
-            String input = args[0].toLowerCase(Locale.ROOT);
-            List<String> out = new ArrayList<>();
-            if ("all".startsWith(input)) out.add("all");
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (Player p : Bukkit.getOnlinePlayers()) {
-                if (p.getName().toLowerCase(Locale.ROOT).startsWith(input)) {
-                    out.add(p.getName());
+                if (!p.isOnline() || p.isDead() || p.getGameMode() == GameMode.SPECTATOR) {
+                    continue;
+                }
+                PlayerData data = dataManager.getData(p.getUniqueId());
+                if (data == null) {
+                    continue;
+                }
+                String active = buffManager.getValidActiveTitle(p);
+                if ("eclipse_monarch".equals(active)
+                        || "void_sovereign".equals(active)
+                        || "omnipotent_void".equals(active)) {
+                    p.getWorld().spawnParticle(Particle.PORTAL, p.getLocation(), 6, 0.35, 0.2, 0.35, 0.05);
+                } else if (buffManager.getOwnedCount(p) >= 15) {
+                    p.getWorld().spawnParticle(Particle.WITCH, p.getLocation(), 4, 0.3, 0.15, 0.3, 0.02);
                 }
             }
-            return out;
-        }
-        if (args.length == 2 && args[0].equalsIgnoreCase("all")) {
-            String input = args[1].toLowerCase(Locale.ROOT);
-            if ("confirm".startsWith(input)) {
-                return List.of("confirm");
+        }, 40L, 40L);
+
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
+            try {
+                dataManager.saveAll();
+            } catch (Exception e) {
+                getLogger().warning("Loi khi tu dong luu du lieu VoidTitle: " + e.getMessage());
+            }
+        }, 6000L, 6000L);
+
+        getLogger().info("VoidTitle " + getDescription().getVersion() + " da khoi dong thanh cong!");
+    }
+
+    @Override
+    public void onDisable() {
+        Bukkit.getScheduler().cancelTasks(this);
+        if (buffManager != null) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                buffManager.clearBuffs(p);
             }
         }
-        return Collections.emptyList();
+        if (dataManager != null) {
+            try {
+                dataManager.saveAll();
+            } catch (Exception e) {
+                getLogger().warning("Loi khi luu du lieu luc tat server: " + e.getMessage());
+            }
+        }
+    }
+
+    private void loadPrefixes() {
+        String rawPrefix = getConfig().getString(
+                "prefix",
+                getConfig().getString("messages.prefix", "&8[&5VoidTitle&8] &r")
+        );
+        String rawQuestPrefix = getConfig().getString(
+                "quest-prefix",
+                getConfig().getString("messages.quest-prefix", "&8[&dVoidQuest&8] &r")
+        );
+        PREFIX = color(rawPrefix);
+        QUEST_PREFIX = color(rawQuestPrefix);
+    }
+
+    private void registerCommand(String name, CommandExecutor executor, TabCompleter completer) {
+        PluginCommand cmd = getCommand(name);
+        if (cmd == null) {
+            getLogger().warning("Chua khai bao lenh '/" + name + "' trong plugin.yml!");
+            return;
+        }
+        cmd.setExecutor(executor);
+        if (completer != null) {
+            cmd.setTabCompleter(completer);
+        }
+    }
+
+    public static String color(String text) {
+        return BuffManager.colorHex(text);
+    }
+
+    public TitleRegistry getTitleRegistry() {
+        return titleRegistry;
+    }
+
+    public DataManager getDataManager() {
+        return dataManager;
+    }
+
+    public BuffManager getBuffManager() {
+        return buffManager;
+    }
+
+    public TitleGuiManager getGuiManager() {
+        return guiManager;
     }
 }
