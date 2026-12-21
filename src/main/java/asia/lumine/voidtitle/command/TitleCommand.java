@@ -14,6 +14,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.text.DecimalFormat;
 import java.util.*;
@@ -42,6 +43,59 @@ public class TitleCommand implements CommandExecutor, TabCompleter {
         ));
     }
 
+    private boolean invokeOpenGui(Object mgr, Player p, int page) {
+        if (mgr == null) return false;
+        String[] methods = {"openGui", "open", "openMenu"};
+        for (String name : methods) {
+            try {
+                Method m = mgr.getClass().getMethod(name, Player.class, int.class);
+                m.invoke(mgr, p, page);
+                return true;
+            } catch (NoSuchMethodException ignored) {
+            } catch (Exception e) {
+                e.printStackTrace();
+                return true;
+            }
+            try {
+                Method m = mgr.getClass().getMethod(name, Player.class);
+                m.invoke(mgr, p);
+                return true;
+            } catch (NoSuchMethodException ignored) {
+            } catch (Exception e) {
+                e.printStackTrace();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void openGuiSafe(Player p, int page) {
+        if (p == null) return;
+        String[] getterNames = {"getTitleGuiManager", "getGuiManager", "getTitleGui", "getGui"};
+        for (String name : getterNames) {
+            try {
+                Method m = plugin.getClass().getMethod(name);
+                if (invokeOpenGui(m.invoke(plugin), p, page)) return;
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            for (Method m : plugin.getClass().getMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType().getSimpleName().toLowerCase(Locale.ROOT).contains("gui")) {
+                    if (invokeOpenGui(m.invoke(plugin), p, page)) return;
+                }
+            }
+            for (Field f : plugin.getClass().getDeclaredFields()) {
+                if (f.getType().getSimpleName().toLowerCase(Locale.ROOT).contains("gui")) {
+                    f.setAccessible(true);
+                    if (invokeOpenGui(f.get(plugin), p, page)) return;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        p.sendMessage(prefix() + colorHex("&cKhông tìm thấy GUI Manager trong plugin!"));
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         BuffManager bm = plugin.getBuffManager();
@@ -55,7 +109,7 @@ public class TitleCommand implements CommandExecutor, TabCompleter {
                 p.sendMessage(prefix() + colorHex(plugin.getConfig().getString("messages.no-permission", "&cBạn không có quyền thực hiện lệnh này!")));
                 return true;
             }
-            plugin.getTitleGuiManager().openGui(p, 1);
+            openGuiSafe(p, 1);
             return true;
         }
 
@@ -75,7 +129,7 @@ public class TitleCommand implements CommandExecutor, TabCompleter {
                         page = 1;
                     }
                 }
-                plugin.getTitleGuiManager().openGui(p, page);
+                openGuiSafe(p, page);
                 return true;
             }
 
