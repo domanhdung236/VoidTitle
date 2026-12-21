@@ -14,6 +14,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.text.DecimalFormat;
 import java.util.*;
@@ -50,12 +51,33 @@ public class TitleCommand implements CommandExecutor, TabCompleter {
                 Method m = plugin.getClass().getMethod(name);
                 Object mgr = m.invoke(plugin);
                 if (mgr != null) {
-                    Method open = mgr.getClass().getMethod("openGui", Player.class, int.class);
-                    open.invoke(mgr, p, page);
+                    mgr.getClass().getMethod("openGui", Player.class, int.class).invoke(mgr, p, page);
                     return;
                 }
             } catch (Exception ignored) {
             }
+        }
+        try {
+            for (Method m : plugin.getClass().getMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType().getSimpleName().equals("TitleGuiManager")) {
+                    Object mgr = m.invoke(plugin);
+                    if (mgr != null) {
+                        mgr.getClass().getMethod("openGui", Player.class, int.class).invoke(mgr, p, page);
+                        return;
+                    }
+                }
+            }
+            for (Field f : plugin.getClass().getDeclaredFields()) {
+                if (f.getType().getSimpleName().equals("TitleGuiManager")) {
+                    f.setAccessible(true);
+                    Object mgr = f.get(plugin);
+                    if (mgr != null) {
+                        mgr.getClass().getMethod("openGui", Player.class, int.class).invoke(mgr, p, page);
+                        return;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
         }
         p.sendMessage(prefix() + colorHex("&cKhông tìm thấy GUI Manager trong plugin!"));
     }
