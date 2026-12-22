@@ -13,12 +13,14 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -91,6 +93,9 @@ public class BuffManager {
     );
 
     private final VoidTitlePlugin plugin;
+    private boolean tabSyncStarted = false;
+    private boolean tabHookLoggedOk = false;
+    private String lastTabError = "";
 
     static {
         // 7 Rank (nạp tiền — luôn giữ khi reset)
@@ -175,6 +180,7 @@ public class BuffManager {
 
     public BuffManager(VoidTitlePlugin plugin) {
         this.plugin = plugin;
+        startTabSyncTask();
     }
 
     private String prefix() {
@@ -341,13 +347,17 @@ public class BuffManager {
         return meta != null && meta.speed();
     }
 
-    public String getPlayerTag(Player p, String titleId) {
+    public String getRawTag(String titleId) {
         String norm = normalizeId(titleId);
         if (norm.isEmpty()) return "";
         TitleMeta meta = CATALOG.get(norm);
-        if (meta != null && meta.tag() != null) return colorHex(meta.tag());
+        if (meta != null && meta.tag() != null) return meta.tag();
         TitleDef def = plugin.getTitleRegistry().get(norm);
-        return (def != null && def.baseTag() != null) ? colorHex(def.baseTag()) : "";
+        return (def != null && def.baseTag() != null) ? def.baseTag() : "";
+    }
+
+    public String getPlayerTag(Player p, String titleId) {
+        return colorHex(getRawTag(titleId));
     }
 
     public void unlock(Player p, String titleId) {
@@ -442,6 +452,133 @@ public class BuffManager {
         }
         equip(p, "runeforged");
         p.sendMessage(prefix() + colorHex("&aChế tạo thành công danh hiệu bí mật &#8E44AD&l◈ ᴄᴏ &#D980FA&lɴ&#F368E0ɢᴜ ◈ &a!"));
+    }
+
+    // =========================================================================
+    // TỰ ĐỘNG HIỂN THỊ DANH HIỆU TRỰC TIẾP LÊN TAB (KHÔNG CẦN SỬA CONFIG TAB)
+    // =========================================================================
+
+    public void startTabSyncTask() {
+        if (tabSyncStarted) return;
+        tabSyncStarted = true;
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                syncTabName(online);
+            }
+        }, 20L, 30L);
+    }
+
+    public void syncTabName(Player p) {
+        if (p == null || !p.isOnline()) return;
+        if (plugin.getDataManager().getData(p.getUniqueId()) == null) return;
+        syncTabName(p, getValidActiveTitle(p));
+    }
+
+    public void syncTabName(Player p, String activeId) {
+        if (p == null || !p.isOnline()) return;
+        String rawTag = (activeId == null || activeId.isEmpty()) ? "" : getRawTag(activeId);
+
+        if (syncViaTabApi(p, rawTag)) {
+            return;
+        }
+
+        if (rawTag.isEmpty()) {
+            p.setPlayerListName(p.getName());
+        } else {
+            p.setPlayerListName(p.getName() + " " + colorHex(rawTag));
+        }
+    }
+
+    private boolean syncViaTabApi(Player p, String rawTag) {
+        Plugin tabPlugin = Bukkit.getPluginManager().getPlugin("TAB");
+        if (tabPlugin == null || !tabPlugin.isEnabled()) {
+            return false;
+        }
+
+        try {
+            // Dùng chính ClassLoader của TAB để tránh bị Paper 1.21 tách ClassLoader
+            ClassLoader loader = tabPlugin.getClass().getClassLoader();
+            Class<?> tabApiClass = Class.forName("me.neznamy.tab.api.TabAPI", true, loader);
+            Object tabApi = tabApiClass.getMethod("getInstance").invoke(null);
+            if (tabApi == null) return false;
+
+            Method getMgrMethod;
+            Class<?> mgrInterface;
+            try {
+                // TAB v4 / v5
+                getMgrMethod = tabApiClass.getMethod("getTabListFormatManager");
+                mgrInterface = Class.forName("me.neznamy.tab.api.tablist.TabListFormatManager", true, loader);
+            } catch (NoSuchMethodException | ClassNotFoundException v4Miss) {
+                // Fallback TAB v3
+                getMgrMethod = tabApiClass.getMethod("getTablistFormatManager");
+                mgrInterface = Class.forName("me.neznamy.tab.api.TablistFormatManager", true, loader);
+            }
+
+            Object manager = getMgrMethod.invoke(tabApi);
+            if (manager == null) return false;
+
+            Object tabPlayer = tabApiClass.getMethod("getPlayer", UUID.class).invoke(tabApi, p.getUniqueId());
+            if (tabPlayer == null) return true; // TAB đang nạp dữ liệu người chơi, chờ tick sau
+
+            Class<?> tabPlayerClass = Class.forName("me.neznamy.tab.api.TabPlayer", true, loader);
+
+            // Giữ nguyên suffix gốc (ví dụ %luckperms-suffix%) và gỡ placeholder cũ nếu từng gắn
+            String orig = "";
+            try {
+                Object val = mgrInterface.getMethod("getOriginalSuffix", tabPlayerClass).invoke(manager, tabPlayer);
+                if (val instanceof String s) orig = s;
+            } catch (NoSuchMethodException ignored) {
+            }
+
+            String cleanOrig = orig
+                    .replace("%voidtitle_space_tag%", "")
+                    .replace("%voidtitle_tag_space%", "")
+                    .replace("%voidtitle_tag%", "")
+                    .trim();
+            boolean hadPlaceholder = orig.contains("%voidtitle_");
+
+            String desiredSuffix;
+            if (rawTag == null || rawTag.isEmpty()) {
+                desiredSuffix = hadPlaceholder ? cleanOrig : null;
+            } else {
+                desiredSuffix = cleanOrig.isEmpty() ? (" " + rawTag) : (cleanOrig + " " + rawTag);
+            }
+
+            // Không gửi lại nếu TAB đã giữ đúng giá trị (tránh spam gói tin; vẫn tự bù khi /tab reload)
+            try {
+                Method getCustom = mgrInterface.getMethod("getCustomSuffix", tabPlayerClass);
+                Object current = getCustom.invoke(manager, tabPlayer);
+                if (Objects.equals(current, desiredSuffix)) {
+                    logTabConnectedOnce(mgrInterface.getName());
+                    return true;
+                }
+            } catch (NoSuchMethodException ignored) {
+            }
+
+            Method setSuffix = mgrInterface.getMethod("setSuffix", tabPlayerClass, String.class);
+            setSuffix.invoke(manager, tabPlayer, desiredSuffix);
+
+            logTabConnectedOnce(mgrInterface.getName());
+            lastTabError = "";
+            return true;
+        } catch (Throwable t) {
+            Throwable cause = (t instanceof InvocationTargetException ite && ite.getCause() != null)
+                    ? ite.getCause()
+                    : t;
+            String errKey = cause.getClass().getSimpleName() + ": " + cause.getMessage();
+            if (!errKey.equals(lastTabError)) {
+                lastTabError = errKey;
+                plugin.getLogger().warning("[VoidTitle-TAB] Khong the dong bo len TAB: " + errKey);
+            }
+            return false;
+        }
+    }
+
+    private void logTabConnectedOnce(String mgrName) {
+        if (!tabHookLoggedOk) {
+            tabHookLoggedOk = true;
+            plugin.getLogger().info("[VoidTitle-TAB] Da ket noi truc tiep TAB API (" + mgrName + ") thanh cong!");
+        }
     }
 
     // =========================================================================
@@ -1251,13 +1388,7 @@ public class BuffManager {
             p.removePotionEffect(PotionEffectType.SPEED);
         }
 
-        // Cập nhật trực tiếp tên + danh hiệu trên TAB (không cần PAPI)
-        String tag = getPlayerTag(p, activeId);
-        if (tag == null || tag.isEmpty()) {
-            p.setPlayerListName(p.getName());
-        } else {
-            p.setPlayerListName(p.getName() + " " + colorHex(tag));
-        }
+        syncTabName(p, activeId);
     }
 
     public void clearBuffs(Player p) {
@@ -1275,7 +1406,7 @@ public class BuffManager {
         if (isTitleSpeedEffect(currentSpeed)) {
             p.removePotionEffect(PotionEffectType.SPEED);
         }
-        p.setPlayerListName(p.getName());
+        syncTabName(p, "");
     }
 
     public void removeBuffs(Player p) {
